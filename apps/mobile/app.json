@@ -8,7 +8,7 @@
     "scheme": "durianai",
     "icon": "./assets/icon.png",
     "android": {
-      "package": "com.huyen.durianai",
+      "package": "com.durianai.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#F0FAF4"
