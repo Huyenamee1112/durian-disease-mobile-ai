@@ -17,6 +17,7 @@ from history_service import save_history
 from image_quality import inspect_image
 from leaf_filter import check_leaf, LeafFilterUnavailable
 from model_runtime import registry
+from rate_limit import retry_after
 from pathlib import Path
 
 from tts_service import TTSUnavailable, available as tts_available, audio_path, synthesize
@@ -55,6 +56,23 @@ def create_app(*, model_registry: Any = registry) -> Flask:
     app.config["TTS_CACHE_DIR"] = Path(app.instance_path) / "tts_audio"
 
     visitor_signer = URLSafeTimedSerializer(app.secret_key, salt="durian-visitor-v1")
+
+    rate_limited_paths = {"/api/predict": "predict", "/api/agent": "agent", "/api/tts": "tts"}
+
+    @app.before_request
+    def limit_requests():
+        name = rate_limited_paths.get(request.path)
+        if request.method != "POST" or not name or app.config.get("TESTING"):
+            return None
+        wait = retry_after(name)
+        if wait is None:
+            return None
+        minutes = max(1, round(wait / 60))
+        response = jsonify(ok=False, code="rate_limited",
+                           message=f"Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau khoảng {minutes} phút.")
+        response.status_code = 429
+        response.headers["Retry-After"] = str(wait)
+        return response
 
     @app.before_request
     def identify_visitor():
