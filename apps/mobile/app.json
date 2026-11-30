@@ -9,7 +9,6 @@
     "icon": "./assets/icon.png",
     "android": {
       "package": "com.huyen.durianai",
-      "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#F0FAF4"

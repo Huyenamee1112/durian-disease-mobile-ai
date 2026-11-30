@@ -5,7 +5,7 @@ import * as Speech from "expo-speech";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator, Alert, Image, Pressable,
+  ActivityIndicator, Alert, Image, Linking, Pressable,
   ScrollView, StyleSheet, Text, TextInput, View,
 } from "react-native";
 // SafeAreaView của react-native chỉ có tác dụng trên iOS; Android 15+ bắt buộc edge-to-edge.
@@ -13,6 +13,7 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 const API_BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL || "").replace(/\/$/, "");
 const NAME_KEY = "durian_ai_user_name";
+const SUPPORT_EMAIL = "tranthihuyenaaaaa@gmail.com";
 
 type Probability = { name: string; probability: number };
 type Diagnosis = {
@@ -72,6 +73,7 @@ function DurianApp() {
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
+  const [answeredQuestion, setAnsweredQuestion] = useState("");
   const [asking, setAsking] = useState(false);
 
   useEffect(() => {
@@ -175,11 +177,24 @@ function DurianApp() {
       const payload = await readJson<{ answer?: string; response?: string }>(response);
       if (!response.ok || !payload.ok) throw new Error(apiError(payload, "Trợ lý chưa phản hồi."));
       setAnswer(payload.answer || payload.response || "Trợ lý chưa có câu trả lời phù hợp.");
+      setAnsweredQuestion(text);
       setQuestion("");
     } catch (error) {
       Alert.alert("Không gửi được câu hỏi", networkMessage(error, "Vui lòng thử lại."));
     } finally {
       setAsking(false);
+    }
+  }
+
+  // Google Play AI-generated content policy: người dùng phải báo cáo được nội dung AI không phù hợp.
+  async function reportAnswer() {
+    const subject = "Báo cáo câu trả lời Trợ lý AI - Durian AI";
+    const body = `Câu hỏi: ${answeredQuestion}\n\nCâu trả lời của trợ lý:\n${answer.slice(0, 1500)}\n\nLý do báo cáo: `;
+    const url = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    try {
+      await Linking.openURL(url);
+    } catch {
+      Alert.alert("Báo cáo nội dung", `Hãy gửi email mô tả câu trả lời không phù hợp tới ${SUPPORT_EMAIL}.`);
     }
   }
 
@@ -212,7 +227,7 @@ function DurianApp() {
         <View style={styles.card}><Text style={styles.cardTitle}>Xác suất theo từng lớp</Text>{diagnosis.probabilities.map((item) => <View key={item.name} style={styles.probRow}><Text style={styles.probName}>{item.name}</Text><View style={styles.track}><View style={[styles.bar, { width: `${Math.max(1, Math.round(item.probability * 100))}%` }]} /></View><Text style={styles.percent}>{Math.round(item.probability * 100)}%</Text></View>)}</View>
         <Pressable onPress={() => Speech.speak(speechText, { language: "vi-VN", rate: 0.9 })} style={styles.listen}><Text style={styles.listenText}>🔊  Nghe kết quả</Text></Pressable>
         <View style={styles.actions}><Pressable onPress={() => setAssistantOpen((open) => !open)} style={styles.secondary}><Text style={styles.secondaryText}>🤖  Hỏi trợ lý AI</Text></Pressable><Pressable onPress={() => { Speech.stop(); setDiagnosis(null); setImageUri(null); }} style={styles.secondary}><Text style={styles.secondaryText}>📷  Chụp ảnh khác</Text></Pressable></View>
-        {assistantOpen && <View style={styles.card}><Text style={styles.cardTitle}>Trợ lý AI</Text><Text style={styles.muted}>Trợ lý chỉ hỗ trợ giải thích và chăm sóc; không thực hiện nhận diện ảnh.</Text><TextInput value={question} onChangeText={setQuestion} placeholder="Nhập câu hỏi về kết quả..." multiline style={[styles.input, styles.question]} /><Pressable disabled={asking} onPress={askAssistant} style={[styles.primary, asking && styles.disabled]}>{asking ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>Gửi câu hỏi</Text>}</Pressable>{answer ? <Text style={styles.answer}>{answer}</Text> : null}</View>}
+        {assistantOpen && <View style={styles.card}><Text style={styles.cardTitle}>Trợ lý AI</Text><Text style={styles.muted}>Trợ lý chỉ hỗ trợ giải thích và chăm sóc; không thực hiện nhận diện ảnh.</Text><TextInput value={question} onChangeText={setQuestion} placeholder="Nhập câu hỏi về kết quả..." multiline style={[styles.input, styles.question]} /><Pressable disabled={asking} onPress={askAssistant} style={[styles.primary, asking && styles.disabled]}>{asking ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>Gửi câu hỏi</Text>}</Pressable>{answer ? <><Text style={styles.answer}>{answer}</Text><Text style={styles.aiNote}>Câu trả lời do AI tạo, chỉ mang tính tham khảo.</Text><Pressable onPress={reportAnswer} accessibilityRole="button"><Text style={styles.report}>⚑  Báo cáo câu trả lời không phù hợp</Text></Pressable></> : null}</View>}
         <Text style={styles.model}>Nhận diện bởi {diagnosis.model || "MobileNetV2"}.</Text>
       </>}
     </ScrollView>
@@ -220,5 +235,5 @@ function DurianApp() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#f6fbf8" }, page: { padding: 20, gap: 16 }, welcome: { flex: 1, justifyContent: "center", padding: 28, gap: 18, backgroundColor: "#f6fbf8" }, top: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }, logo: { color: "#087b42", fontWeight: "900", fontSize: 26, letterSpacing: .5 }, link: { color: "#087b42", fontWeight: "800", fontSize: 16, textDecorationLine: "underline" }, eyebrow: { color: "#64736a", textAlign: "center", fontWeight: "800", letterSpacing: 2, fontSize: 12, marginTop: 10 }, title: { color: "#102d1c", textAlign: "center", fontWeight: "900", fontSize: 32 }, hero: { color: "#102d1c", fontWeight: "900", fontSize: 35 }, subtitle: { color: "#64736a", textAlign: "center", fontSize: 18, lineHeight: 26 }, muted: { color: "#66766e", fontSize: 16, lineHeight: 23 }, preview: { height: 290, borderRadius: 28, backgroundColor: "#e5f5eb", overflow: "hidden", alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "#d0eadb" }, previewImage: { height: "100%", width: "100%", resizeMode: "cover" }, previewHint: { color: "#678073", fontWeight: "700", fontSize: 17 }, actions: { flexDirection: "row", gap: 10 }, primary: { flex: 1, minHeight: 56, paddingHorizontal: 16, backgroundColor: "#07934e", borderRadius: 18, alignItems: "center", justifyContent: "center" }, primaryText: { color: "#fff", fontWeight: "900", fontSize: 18 }, secondary: { flex: 1, minHeight: 56, paddingHorizontal: 10, backgroundColor: "#fff", borderWidth: 2, borderColor: "#139651", borderRadius: 18, alignItems: "center", justifyContent: "center" }, secondaryText: { color: "#076b38", fontWeight: "800", fontSize: 16, textAlign: "center" }, disabled: { opacity: .55 }, note: { color: "#607269", lineHeight: 20, fontSize: 13, textAlign: "center", marginTop: 4 }, input: { minHeight: 54, backgroundColor: "#fff", borderWidth: 1, borderColor: "#bed7c8", borderRadius: 14, fontSize: 17, paddingHorizontal: 16, color: "#102d1c" }, resultTitle: { textAlign: "center", color: "#102d1c", fontSize: 29, fontWeight: "900", marginVertical: 6 }, resultImage: { height: 390, borderRadius: 28, width: "100%", resizeMode: "cover" }, card: { backgroundColor: "#fff", borderRadius: 24, padding: 20, gap: 10, shadowColor: "#1c5938", shadowOpacity: .08, shadowRadius: 10, elevation: 2 }, disease: { color: "#ad3b21", fontSize: 29, fontWeight: "900" }, healthy: { color: "#087b42" }, confidence: { color: "#087b42", fontSize: 20, fontWeight: "800" }, guidance: { color: "#35483d", fontSize: 16, lineHeight: 23 }, cardTitle: { color: "#102d1c", fontSize: 22, fontWeight: "900" }, probRow: { flexDirection: "row", alignItems: "center", gap: 8 }, probName: { width: 90, color: "#163426", fontSize: 15 }, track: { flex: 1, height: 11, overflow: "hidden", borderRadius: 10, backgroundColor: "#e1e9e4" }, bar: { height: "100%", borderRadius: 10, backgroundColor: "#0ab358" }, percent: { width: 39, textAlign: "right", color: "#163426", fontWeight: "800" }, listen: { minHeight: 62, borderRadius: 20, backgroundColor: "#e4f8ea", alignItems: "center", justifyContent: "center" }, listenText: { fontSize: 20, color: "#076b38", fontWeight: "900" }, question: { minHeight: 90, paddingTop: 14, textAlignVertical: "top" }, answer: { color: "#243c2e", lineHeight: 23, fontSize: 16, marginTop: 4 }, model: { color: "#64736a", fontSize: 13, textAlign: "center", marginBottom: 12 },
+  safe: { flex: 1, backgroundColor: "#f6fbf8" }, page: { padding: 20, gap: 16 }, welcome: { flex: 1, justifyContent: "center", padding: 28, gap: 18, backgroundColor: "#f6fbf8" }, top: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }, logo: { color: "#087b42", fontWeight: "900", fontSize: 26, letterSpacing: .5 }, link: { color: "#087b42", fontWeight: "800", fontSize: 16, textDecorationLine: "underline" }, eyebrow: { color: "#64736a", textAlign: "center", fontWeight: "800", letterSpacing: 2, fontSize: 12, marginTop: 10 }, title: { color: "#102d1c", textAlign: "center", fontWeight: "900", fontSize: 32 }, hero: { color: "#102d1c", fontWeight: "900", fontSize: 35 }, subtitle: { color: "#64736a", textAlign: "center", fontSize: 18, lineHeight: 26 }, muted: { color: "#66766e", fontSize: 16, lineHeight: 23 }, preview: { height: 290, borderRadius: 28, backgroundColor: "#e5f5eb", overflow: "hidden", alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "#d0eadb" }, previewImage: { height: "100%", width: "100%", resizeMode: "cover" }, previewHint: { color: "#678073", fontWeight: "700", fontSize: 17 }, actions: { flexDirection: "row", gap: 10 }, primary: { flex: 1, minHeight: 56, paddingHorizontal: 16, backgroundColor: "#07934e", borderRadius: 18, alignItems: "center", justifyContent: "center" }, primaryText: { color: "#fff", fontWeight: "900", fontSize: 18 }, secondary: { flex: 1, minHeight: 56, paddingHorizontal: 10, backgroundColor: "#fff", borderWidth: 2, borderColor: "#139651", borderRadius: 18, alignItems: "center", justifyContent: "center" }, secondaryText: { color: "#076b38", fontWeight: "800", fontSize: 16, textAlign: "center" }, disabled: { opacity: .55 }, note: { color: "#607269", lineHeight: 20, fontSize: 13, textAlign: "center", marginTop: 4 }, input: { minHeight: 54, backgroundColor: "#fff", borderWidth: 1, borderColor: "#bed7c8", borderRadius: 14, fontSize: 17, paddingHorizontal: 16, color: "#102d1c" }, resultTitle: { textAlign: "center", color: "#102d1c", fontSize: 29, fontWeight: "900", marginVertical: 6 }, resultImage: { height: 390, borderRadius: 28, width: "100%", resizeMode: "cover" }, card: { backgroundColor: "#fff", borderRadius: 24, padding: 20, gap: 10, shadowColor: "#1c5938", shadowOpacity: .08, shadowRadius: 10, elevation: 2 }, disease: { color: "#ad3b21", fontSize: 29, fontWeight: "900" }, healthy: { color: "#087b42" }, confidence: { color: "#087b42", fontSize: 20, fontWeight: "800" }, guidance: { color: "#35483d", fontSize: 16, lineHeight: 23 }, cardTitle: { color: "#102d1c", fontSize: 22, fontWeight: "900" }, probRow: { flexDirection: "row", alignItems: "center", gap: 8 }, probName: { width: 90, color: "#163426", fontSize: 15 }, track: { flex: 1, height: 11, overflow: "hidden", borderRadius: 10, backgroundColor: "#e1e9e4" }, bar: { height: "100%", borderRadius: 10, backgroundColor: "#0ab358" }, percent: { width: 39, textAlign: "right", color: "#163426", fontWeight: "800" }, listen: { minHeight: 62, borderRadius: 20, backgroundColor: "#e4f8ea", alignItems: "center", justifyContent: "center" }, listenText: { fontSize: 20, color: "#076b38", fontWeight: "900" }, question: { minHeight: 90, paddingTop: 14, textAlignVertical: "top" }, answer: { color: "#243c2e", lineHeight: 23, fontSize: 16, marginTop: 4 }, model: { color: "#64736a", fontSize: 13, textAlign: "center", marginBottom: 12 }, aiNote: { color: "#66766e", fontSize: 13, fontStyle: "italic" }, report: { color: "#ad3b21", fontSize: 15, fontWeight: "700", textDecorationLine: "underline", paddingVertical: 6 },
 });
