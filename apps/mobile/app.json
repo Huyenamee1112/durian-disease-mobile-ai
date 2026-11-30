@@ -44,6 +44,12 @@
           "microphonePermission": false
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "149a05e2-d5b7-43ea-b449-1c2238524b7b"
+      }
+    },
+    "owner": "huyendurian"
   }
 }
