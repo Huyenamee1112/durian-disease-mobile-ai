@@ -6,9 +6,9 @@ khi người dùng chủ động mở **Trợ lý AI** và gửi câu hỏi tớ
 
 ## Điều kiện trước khi build
 
-1. Deploy backend theo `../../deploy/HANDOFF.md` và kiểm tra
-   `https://<cloud-run-url>/api/health` trả JSON `ok: true`.
-2. Tạo file `.env` từ `.env.example`, rồi đặt URL Cloud Run HTTPS, không có dấu `/`
+1. Backend đã chạy trên Vercel (xem `../recognition_app/README.md`, mục Deploy Vercel);
+   `https://durian-ai-recognition.vercel.app/api/health` phải trả JSON `ok: true`.
+2. Tạo file `.env` từ `.env.example`, rồi đặt URL backend HTTPS, không có dấu `/`
    ở cuối. Không dùng `localhost` trên điện thoại.
 3. Trong `app.json`, thay `android.package` bằng package ID duy nhất đã chốt, ví dụ
    `vn.edu.iuh.durianai`. **Không đổi ID này sau lần phát hành đầu tiên trên Play.**
@@ -16,13 +16,13 @@ khi người dùng chủ động mở **Trợ lý AI** và gửi câu hỏi tớ
 ## Chạy thử
 
 ```bash
-cd mobile/durian-ai-mobile
+cd apps/mobile
 npm install
 npx expo start
 ```
 
 Dùng Expo Go để kiểm tra giao diện. Các quyền camera/chọn ảnh được hỏi khi người dùng bấm nút.
-Chạy được trên Expo Go không thay thế việc kiểm tra bản Android release với Cloud Run thật.
+Chạy được trên Expo Go không thay thế việc kiểm tra bản Android release với backend thật.
 
 ## Xuất bản Android
 

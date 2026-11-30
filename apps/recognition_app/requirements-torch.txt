@@ -1,4 +1,4 @@
-# Đầy đủ cho máy cá nhân/Docker: thêm PyTorch để chạy DINOv2 và checkpoint .pth gốc.
+# Đầy đủ cho máy cá nhân: thêm PyTorch để chạy DINOv2 và checkpoint .pth gốc.
 -r requirements.txt
 torch==2.8.0
 torchvision==0.23.0

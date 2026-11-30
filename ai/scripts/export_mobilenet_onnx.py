@@ -1,5 +1,5 @@
 """Export the MobileNetV2 .pth checkpoint to ONNX for the Vercel backend. Run from repo root with the torch venv:
-    .venv/bin/pip install onnx && .venv/bin/python tools/deployment/export_mobilenet_onnx.py
+    .venv/bin/pip install onnx && .venv/bin/python ai/scripts/export_mobilenet_onnx.py
 """
 import json, sys, torch
 from torch import nn

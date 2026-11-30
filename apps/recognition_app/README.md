@@ -242,7 +242,7 @@ Giống app thu thập: import repository trên Vercel, chọn
 Vercel không chứa được PyTorch, nên `requirements.txt` chỉ gồm thư viện nhẹ và nhận diện chạy
 bằng **MobileNetV2 dạng ONNX** (`models/mobilenetv2_4class.onnx`, export từ checkpoint `.pth`
 gốc; đã đối chiếu 68 ảnh test: trùng nhãn 68/68, độ chính xác 86.76% như bản PyTorch). DINOv2 không chạy trên Vercel.
-Máy cá nhân/Docker vẫn dùng PyTorch: `pip install -r requirements-torch.txt`.
+Máy cá nhân vẫn dùng PyTorch: `pip install -r requirements-torch.txt`.
 
 Biến môi trường trên Vercel:
 
@@ -259,4 +259,4 @@ Sau khi deploy, mở `https://<project>.vercel.app/api/health` phải thấy `"o
 
 Giới hạn Vercel: request tối đa 4.5 MB (app mobile tự thu nhỏ ảnh về cạnh dài 1600 px trước khi gửi);
 lần gọi đầu sau một thời gian nghỉ có thể chậm vài giây do khởi động lạnh. Nếu muốn đổi checkpoint,
-chạy lại `tools/deployment/export_mobilenet_onnx.py` rồi `vercel deploy --prod` từ thư mục này. File `.onnx` không nằm trên GitHub (repo công khai), nên phải deploy bằng Vercel CLI từ máy có file model, không dùng auto-deploy từ Git.
+chạy lại `ai/scripts/export_mobilenet_onnx.py` rồi `vercel deploy --prod` từ thư mục này. File `.onnx` không nằm trên GitHub (repo công khai), nên phải deploy bằng Vercel CLI từ máy có file model, không dùng auto-deploy từ Git.

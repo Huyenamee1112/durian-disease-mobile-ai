@@ -1,29 +1,42 @@
-# AI
+# AI – dữ liệu, huấn luyện và model
 
-Không gian dùng chung cho dữ liệu, tiền xử lý, huấn luyện, inference và model artifact.
+Pipeline huấn luyện mô hình nhận diện 4 nhãn lá sầu riêng: `Leaf_Algal` (đốm rong),
+`Leaf_Blight` (cháy lá), `Leaf_Colletotrichum` (thán thư), `Leaf_Healthy` (lá khỏe).
 
 ## Cấu trúc
 
-- `baseline/vit/`: thực nghiệm Vision Transformer baseline.
-- `baseline/mobilenetv2/`: thực nghiệm MobileNetV2 baseline cho hướng on-device.
-- `foundation_model/`: thử nghiệm Vision Foundation Model theo mục tiêu khóa luận.
-- `data/`: dữ liệu thô, dữ liệu đã chia tập hoặc metadata dataset.
-- `preprocessing/`: script chuẩn hóa ảnh, nhãn và augmentation.
-- `training/`: script huấn luyện/fine-tune.
-- `inference/`: logic dự đoán dùng chung cho backend hoặc mobile.
-- `models/`: model artifact đã train/export.
+| Thư mục | Nội dung |
+|---|---|
+| `scripts/` | Tải dữ liệu từ Supabase, lọc trùng, dựng tập train/val/test, export ONNX |
+| `training/` | Script huấn luyện MobileNetV2, DINOv2, Hybrid ResNet-Transformer, bộ lọc lá |
+| `kaggle/` | Kernel huấn luyện trên Kaggle (DINOv3, ResNet50-Transformer) |
+| `notebooks/` | Notebook thực nghiệm (ViT baseline) |
+| `data/` | Dataset cục bộ – **không đưa lên Git** |
+| `models/` | Checkpoint (`.pth`, không đưa lên Git) và báo cáo đánh giá (`*_report.json`) |
+| `kaggle_outputs/` | Kết quả tải về từ Kaggle – không đưa lên Git |
 
-## Luồng đề xuất
+## Model đang triển khai
 
-1. Dữ liệu thô từ `apps/data_collection_app` được đưa vào `data/`.
-2. Script trong `preprocessing/` chuẩn hóa ảnh, nhãn và chia tập train/validation/test.
-3. `baseline/` dùng để so sánh ViT và MobileNetV2 trên cùng dataset.
-4. `foundation_model/` dùng để thử Vision Foundation Model sau khi có baseline.
-5. Model phù hợp được lưu trong `models/`.
-6. Logic trong `inference/` được dùng bởi backend hoặc đóng gói cho mobile.
+MobileNetV2 – `models/mobilenetv2/supabase_4class_20261003_balanced110/`
+(huấn luyện trên `data/supabase_4class_20261003_balanced110_processed`).
 
-## Ghi chú thực nghiệm
+| Tập | Accuracy |
+|---|---|
+| Val | 85.9% |
+| Test (ảnh đã tiền xử lý) | 91.2% |
+| Test (ảnh gốc, qua API production) | 86.8% |
 
-- `ViT` đang có ưu thế về độ chính xác nhưng nặng hơn, phù hợp hơn với server/cloud hoặc thiết bị mạnh.
-- `MobileNetV2` nhẹ và nhanh hơn, phù hợp hơn cho inference trực tiếp trên điện thoại.
-- Wi-Fi/4G chỉ giúp truyền ảnh nhanh hơn khi gọi server; nó không làm model ViT nhẹ hơn nếu chạy trực tiếp trên thiết bị.
+Checkpoint được export sang ONNX để chạy trên Vercel, kết quả trùng 68/68 ảnh test:
+
+```bash
+.venv/bin/pip install onnx
+.venv/bin/python ai/scripts/export_mobilenet_onnx.py
+```
+
+## Luồng
+
+1. `apps/data_collection_app` thu ảnh + nhãn → Supabase.
+2. `scripts/download_supabase_dataset.py`, `remove_duplicate_submissions.py` → `data/`.
+3. `scripts/build_training_datasets.py`, `build_processed_field_dataset.py` → tập train/val/test.
+4. `training/train_*.py` → `models/<model>/<run>/`.
+5. `scripts/export_mobilenet_onnx.py` → `apps/recognition_app/models/`.

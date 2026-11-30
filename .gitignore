@@ -259,14 +259,14 @@ ai/kaggle/*/data/
 *.stop
 
 # Deployment private env files
-/deploy/*.env
+
 
 # Model weights stay out of this public repo; Vercel gets the ONNX via `vercel deploy` from a local checkout.
 
 # Expo mobile app
-mobile/**/node_modules/
-mobile/**/.expo/
-mobile/**/.env
+apps/mobile/node_modules/
+apps/mobile/.expo/
+apps/mobile/.env
 
 # Vercel CLI link
 .vercel/

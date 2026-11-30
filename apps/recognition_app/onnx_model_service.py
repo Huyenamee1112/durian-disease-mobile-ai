@@ -1,7 +1,7 @@
 """Torch-free MobileNetV2 inference for serverless hosts such as Vercel.
 
 The ONNX file is exported from the same MobileNetV2 checkpoint used by
-model_service.py (see tools/deployment/export_mobilenet_onnx.py) and the
+model_service.py (see ai/scripts/export_mobilenet_onnx.py) and the
 preprocessing below reproduces model_service.prepare_image exactly:
 EXIF transpose -> pad to square -> LANCZOS 512 -> bilinear resize -> ImageNet normalise.
 """

@@ -1,4 +1,4 @@
-"""Pick the inference runtime: PyTorch locally/Docker, ONNX on Vercel or when torch is absent."""
+"""Pick the inference runtime: PyTorch locally, ONNX on Vercel or when torch is absent."""
 import os
 
 if os.environ.get("MODEL_RUNTIME", "").lower() == "onnx" or os.environ.get("VERCEL"):

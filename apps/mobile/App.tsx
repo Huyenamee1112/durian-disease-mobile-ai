@@ -128,7 +128,7 @@ export default function App() {
   async function predict() {
     if (!imageUri || loading) return;
     if (!API_BASE_URL) {
-      Alert.alert("Chưa có máy chủ", "Chưa cấu hình EXPO_PUBLIC_API_BASE_URL. Hãy đặt URL Cloud Run rồi build lại app.");
+      Alert.alert("Chưa có máy chủ", "Chưa cấu hình EXPO_PUBLIC_API_BASE_URL. Hãy đặt URL backend (Vercel) rồi build lại app.");
       return;
     }
     setLoading(true);
