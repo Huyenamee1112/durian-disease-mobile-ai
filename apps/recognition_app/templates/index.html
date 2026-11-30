@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#08783f">
   <title>Durian AI – Nhận diện bệnh lá sầu riêng</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='11') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='23') }}">
 </head>
 <body>
   <main class="app-shell">
@@ -14,6 +14,8 @@
       <div><strong>DURIAN AI</strong><span>Trợ lý thông minh cho bệnh lá sầu riêng</span></div>
       <button class="icon-button" id="settings-button" aria-label="Cài đặt" title="Cài đặt">⚙</button>
     </header>
+
+    <p class="user-greeting">Xin chào, {{ session.get("user_name", "") }} <a href="{{ url_for('welcome') }}">Đổi tên</a></p>
 
     <section class="screen active" id="home-screen">
       <div class="hero-card">
@@ -26,11 +28,12 @@
           <img class="leaf-placeholder" src="{{ url_for('static', filename='icons/01_chan_doan.png', v='4') }}" alt="Chẩn đoán lá sầu riêng">
           <img id="image-preview" alt="Ảnh lá đã chọn">
         </div>
+        <div id="image-error" class="image-error hidden" role="alert"></div>
         <input id="camera-input" type="file" accept="image/*" capture="environment" hidden>
         <input id="gallery-input" type="file" accept="image/*" hidden>
+        <button class="primary-button hidden" id="predict-button" disabled>Nhận diện ảnh này</button>
         <button class="primary-button button-with-icon" id="camera-button"><img src="{{ url_for('static', filename='icons/05_chup_anh.png', v='4') }}" alt="">Chụp ảnh nhận diện</button>
         <button class="secondary-button button-with-icon" id="gallery-button"><img src="{{ url_for('static', filename='icons/01_chan_doan.png', v='4') }}" alt="">Chọn ảnh từ thư viện</button>
-        <button class="primary-button hidden" id="predict-button">Nhận diện ảnh này</button>
         <div class="status-line"><span></span><b id="model-status" role="status">Sẵn sàng nhận diện online</b></div>
       </div>
 
@@ -52,22 +55,27 @@
         <img class="diagnosis-icon" src="{{ url_for('static', filename='icons/02_benh_sau_rieng.png', v='4') }}" alt="Biểu tượng bệnh lá">
         <div><p id="result-prefix">Kết quả tham khảo</p><h1 id="disease-name"></h1><p>Độ tin cậy: <strong id="confidence"></strong></p></div>
       </article>
+      <div class="result-actions">
+        <div class="result-speech-row" id="result-speech-row">
+          <button class="speaker-button button-with-icon" id="speak-button"><img src="{{ url_for('static', filename='icons/06_nghe_ai.svg') }}" alt="">Nghe kết quả</button>
+          <button class="ghost-button hidden" id="stop-speech">Dừng đọc</button>
+        </div>
+        <p id="speech-status" class="notice" role="status"></p>
+        <div class="result-secondary-row">
+          <button class="secondary-button button-with-icon" id="ask-from-result"><img src="{{ url_for('static', filename='icons/04_kien_thuc.png', v='4') }}" alt="">Hỏi trợ lý AI</button>
+          <button class="ghost-button button-with-icon" id="retry-button"><img src="{{ url_for('static', filename='icons/05_chup_anh.png', v='4') }}" alt="">Chụp ảnh khác</button>
+        </div>
+      </div>
       <p class="warning hidden" id="uncertain-warning">Độ tin cậy còn thấp. Hãy chụp lại ảnh rõ hơn hoặc nhờ chuyên gia kiểm tra.</p>
       <article class="guidance-card" aria-label="Hướng dẫn tham khảo có nguồn"><h3>Hướng dẫn tham khảo có nguồn</h3><p id="guidance"></p><div id="care-details"></div></article>
       <section id="related-reading" class="related-reading" aria-label="Bài đọc liên quan"></section>
       <article class="probability-card"><h3>Xác suất theo từng lớp</h3><div id="probabilities"></div></article>
-      <button class="speaker-button button-with-icon" id="speak-button"><img src="{{ url_for('static', filename='icons/06_nghe_ai.svg') }}" alt="">Nghe kết quả</button>
 
-      <p id="speech-status" class="notice" role="status"></p>
-      <button class="ghost-button" id="stop-speech">Dừng đọc</button>
-      <button class="secondary-button button-with-icon" id="ask-from-result"><img src="{{ url_for('static', filename='icons/04_kien_thuc.png', v='4') }}" alt="">Hỏi trợ lý AI</button>
-      <button class="ghost-button button-with-icon" id="retry-button"><img src="{{ url_for('static', filename='icons/05_chup_anh.png', v='4') }}" alt="">Chụp ảnh khác</button>
     </section>
 
     <section class="agent-panel hidden" id="agent-panel" aria-label="Trợ lý AI">
       <div class="agent-card">
         <div class="section-title"><h2>Trợ lý AI</h2><button id="close-agent">Đóng</button></div>
-        <p>Hỏi thêm về kết quả nhận diện hoặc cách kiểm tra cây. Nội dung chỉ mang tính tham khảo.</p>
         <p id="agent-context" class="notice"></p><button id="agent-reset" class="ghost-button">Cuộc trò chuyện mới</button><div class="agent-answer" id="agent-answer" role="log" aria-live="polite">Bạn muốn hỏi gì về sầu riêng? Hãy mô tả tình trạng cây để mình cùng kiểm tra.</div><p id="agent-status" role="status" class="notice"></p><div class="agent-audio"><button id="agent-listen" class="ghost-button" disabled>Nghe trả lời</button><button id="agent-stop" class="ghost-button">Dừng đọc</button></div>
         <form id="agent-form"><textarea id="agent-question" maxlength="2000" placeholder="Ví dụ: Tôi nên kiểm tra thêm dấu hiệu nào?"></textarea><button id="agent-send" class="primary-button">Gửi câu hỏi</button></form>
       </div>
@@ -125,6 +133,13 @@
       <div class="info-card"><h2>Thông tin ứng dụng</h2><p>Durian AI · Nhận diện bệnh lá sầu riêng</p><p id="settings-model"></p><p>Kết quả hỗ trợ tham khảo, cần kết hợp quan sát thực tế và ý kiến chuyên môn.</p></div>
     </section>
     <div class="cloud-player"><audio id="cloud-audio" class="hidden" controls preload="auto" style="width:100%" aria-label="Âm thanh kết quả nhận diện"></audio></div>
+    <section id="capture-panel" class="capture-panel hidden" role="dialog" aria-modal="true" aria-label="Chụp lá có khung hướng dẫn">
+      <div class="capture-card"><div class="section-title"><h2>Căn lá trước khi chụp</h2><button id="capture-close" type="button">Đóng</button></div>
+        <div class="capture-stage"><video id="capture-video" autoplay muted playsinline></video><div id="capture-frame" class="capture-frame"><svg viewBox="0 0 180 300" aria-hidden="true"><path d="M90 10 C10 65 0 180 90 280 C180 180 170 65 90 10 Z M90 35 L90 290"/></svg></div></div>
+        <p id="capture-status" role="status"></p><button id="capture-direction" type="button" class="ghost-button">Đổi khung ngang / dọc</button><button id="capture-shutter" type="button" class="primary-button" disabled>Chụp ảnh</button>
+        <p class="notice">Khung chỉ để căn ảnh, không xuất hiện trong ảnh gửi nhận diện. Sau khi chụp hãy kiểm tra và xác nhận ảnh.</p>
+      </div>
+    </section>
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
     <nav class="bottom-nav" aria-label="Điều hướng chính">
       <button class="selected" data-screen="home" aria-current="page"><img src="{{ url_for('static', filename='icons/01_chan_doan.png', v='4') }}" alt=""><span>Chẩn đoán</span></button>
@@ -136,6 +151,7 @@
   <script>window.DURIAN_CARE = {{ care_catalog|tojson }};</script>
   <script>window.DURIAN_CONFIG = {{ {"defaultBackend": default_backend, "availableBackends": available_backends, "tts": tts_config}|tojson }};</script>
   <script src="{{ url_for('static', filename='articles.js', v='1') }}" defer></script>
-  <script src="{{ url_for('static', filename='app.js', v='11') }}" defer></script>
+  <script src="{{ url_for('static', filename='capture.js', v='1') }}" defer></script>
+  <script src="{{ url_for('static', filename='app.js', v='23') }}" defer></script>
 </body>
 </html>

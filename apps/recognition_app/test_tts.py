@@ -13,6 +13,9 @@ import tts_service as tts
 
 class TTSTest(unittest.TestCase):
     def setUp(self):
+        from image_quality import ImageQualityResult
+        quality = patch("app.inspect_image", return_value=ImageQualityResult(True, "OK"))
+        quality.start(); self.addCleanup(quality.stop)
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.cache = Path(self.temp.name)

@@ -1,8 +1,9 @@
+# Nhẹ, đủ chạy trên Vercel: MobileNetV2 qua ONNX Runtime, không có PyTorch.
+# Chạy DINOv2/PyTorch trên máy: pip install -r requirements-torch.txt
 Flask==3.1.2
 Pillow==11.3.0
-torch==2.8.0
-torchvision==0.23.0
+numpy==2.2.6
+onnxruntime==1.22.1
 gTTS==2.5.4
-
 python-dotenv==1.2.1
 certifi==2026.7.22

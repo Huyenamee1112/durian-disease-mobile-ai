@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "Durian AI",
+    "slug": "durian-ai",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "durianai",
+    "android": {
+      "package": "com.huyen.durianai",
+      "versionCode": 1,
+      "permissions": ["CAMERA"],
+      "adaptiveIcon": { "backgroundColor": "#F0FAF4" }
+    },
+    "plugins": [
+      ["expo-image-picker", {
+        "photosPermission": "Cho phép Durian AI chọn ảnh lá để nhận diện.",
+        "cameraPermission": "Cho phép Durian AI chụp ảnh lá để nhận diện."
+      }]
+    ]
+  }
+}

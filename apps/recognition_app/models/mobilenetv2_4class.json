@@ -1,0 +1,10 @@
+{
+  "class_names": [
+    "Leaf_Algal",
+    "Leaf_Blight",
+    "Leaf_Colletotrichum",
+    "Leaf_Healthy"
+  ],
+  "image_size": 224,
+  "source_checkpoint": "mobilenetv2_supabase_4class_best.pth"
+}

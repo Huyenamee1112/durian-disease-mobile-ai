@@ -75,7 +75,7 @@ Cài Python 3.12, tạo môi trường ảo và cài các thư viện:
 
 ```bash
 python3.12 -m venv .venv
-.venv/bin/python -m pip install -r apps/recognition_app/requirements.txt
+.venv/bin/python -m pip install -r apps/recognition_app/requirements-torch.txt
 ```
 
 Trọng số mô hình và dữ liệu huấn luyện không được đưa lên Git. Cần đặt checkpoint
@@ -101,7 +101,7 @@ Text-to-Speech/Neural2. Không cần API key, thẻ hoặc Billing.
 Tại thư mục gốc dự án:
 
 ```bash
-.venv/bin/python -m pip install -r apps/recognition_app/requirements.txt
+.venv/bin/python -m pip install -r apps/recognition_app/requirements-torch.txt
 cd apps/recognition_app
 PORT=5002 MODEL_BACKEND=dinov2 ../../.venv/bin/python app.py
 ```
@@ -206,3 +206,57 @@ Nguồn dưới câu trả lời lấy từ tài liệu đã biên tập của �
 Khi thiếu khóa, hết quota, lỗi quyền hoặc mất mạng, app báo rõ và giữ câu hỏi để gửi lại.
 Không tự động chuyển sang dịch vụ trả phí. Hạn mức và chi phí phụ thuộc dự án Google được cấu hình.
 API dùng [generateContent chính thức](https://ai.google.dev/api/generate-content).
+
+### Khung chụp và xác nhận ảnh
+
+Camera web có khung lá mờ đổi ngang/dọc; chỉ ảnh từ video được lưu, không có đường viền.
+Camera trực tiếp cần HTTPS hoặc localhost và quyền camera. Nếu không khả dụng, app mở bộ chụp/chọn ảnh của thiết bị; khung web không thể phủ lên camera gốc điện thoại.
+Cả ảnh chụp và tải lên phải mở được trong trình duyệt, sau đó người dùng kiểm tra lá rõ, đúng chiều quan sát và trọn trong ảnh rồi đánh dấu xác nhận mới bật Nhận diện.
+Có nút xoay trái/phải 90°; file thực tế được xoay trước khi gửi model. Mỗi lần đổi/xoay ảnh cần xác nhận lại.
+Đây là kiểm tra thủ công, chưa tự phát hiện lá/độ mờ/hướng lá. Không chặn ảnh ngang theo tỷ lệ rộng/cao.
+Luồng API nhận diện không thay đổi; bước xác nhận áp dụng tại giao diện web.
+Kiểm thử: `node --test apps/recognition_app/test_capture.cjs apps/recognition_app/test_speech.cjs`.
+
+### Trang chào nhập tên (không cần tài khoản)
+
+Trang `/` yêu cầu nhập tên/biệt danh (1–100 ký tự), rồi chuyển tới `/app`. Có liên kết Đổi tên trong app. Tên được giữ trong phiên trình duyệt và gắn với kết quả/lịch sử nhận diện; đây là tên tự khai, không xác thực danh tính. Cấu hình `FLASK_SECRET_KEY` cố định để giữ phiên qua lần khởi động lại; nếu bỏ trống, app tạo và giữ khóa trong `instance/session_secret.key` (được bỏ qua bởi Git). Để lưu tên trên Supabase hiện có, chạy câu `alter table ... add column ... user_name` trong `schema.sql` trước khi sử dụng. Chưa chạy thay đổi schema trên dịch vụ từ bước sửa mã này.
+
+### Bộ lọc ảnh của app thu thập
+
+`image_quality.py` được tái sử dụng từ app thu thập, chạy mặc định trước model bệnh: ảnh nhỏ hơn 480px ở cạnh ngắn, quá tối/chói, ít chi tiết hoặc không đạt quy tắc màu lá/da/bầu trời bị từ chối HTTP422 và không lưu lịch sử. Bộ lọc hoàn toàn cục bộ, không dùng Gemini. Đây là heuristic, có thể bỏ sót đồ vật màu xanh hoặc loại nhầm lá bệnh ít xanh; không xác thực loài. Bộ lọc nhị phân ở `leaf_filter.py` vẫn chỉ chạy nếu có LEAF_FILTER_CHECKPOINT; chưa có checkpoint huấn luyện nên hiện chưa bật. Không thay đổi kết quả thí nghiệm lịch sử.
+
+### Mã khách và mã phiên tự động
+
+Tên là thông tin khách tự nhập. App tạo UUID `visitor_id` theo hồ sơ trình duyệt, lưu trong cookie có chữ ký, HttpOnly, SameSite=Lax, hạn một năm. Không dùng tên để nhận dạng và không định danh thiết bị vật lý. Mỗi lần gửi tên hợp lệ qua trang chào tạo UUID `usage_session_id` mới; các lần nhận diện tiếp theo trong phiên dùng chung mã đó. Hết phiên trình duyệt và vào lại tạo phiên mới; trình duyệt có thể khôi phục cookie phiên khi khôi phục cửa sổ. Đổi trình duyệt, xóa cookie hoặc cookie hết hạn tạo khách mới. Các tab cùng hồ sơ trình duyệt chia sẻ phiên; đây không phải cơ chế xác thực/phân quyền.
+
+Kết quả API và lịch sử local giữ hai mã này; lịch sử 20 lần vẫn chung theo trình duyệt, chưa tách danh sách theo phiên. Supabase cần chạy các câu lệnh thêm cột/index trong `schema.sql` để lưu mã; chưa thực thi migration trên dịch vụ. Đặt FLASK_SECRET_KEY cố định khi triển khai nhiều tiến trình/máy chủ; khóa local dự phòng không đưa vào Git và phải giữ qua lần khởi động lại. Gemini vẫn chỉ dùng trong trợ lý AI.
+
+## Deploy Vercel (backend cho app Android)
+
+Giống app thu thập: import repository trên Vercel, chọn
+
+- Root Directory: `apps/recognition_app`
+- Framework Preset: `Other` (Vercel tự nhận Flask qua biến `app` trong `app.py`)
+- Build/Output Command: để trống; Install Command: `pip install -r requirements.txt`
+
+Vercel không chứa được PyTorch, nên `requirements.txt` chỉ gồm thư viện nhẹ và nhận diện chạy
+bằng **MobileNetV2 dạng ONNX** (`models/mobilenetv2_4class.onnx`, export từ checkpoint `.pth`
+gốc; đã đối chiếu 68 ảnh test: trùng nhãn 68/68, độ chính xác 86.76% như bản PyTorch). DINOv2 không chạy trên Vercel.
+Máy cá nhân/Docker vẫn dùng PyTorch: `pip install -r requirements-torch.txt`.
+
+Biến môi trường trên Vercel:
+
+| Biến | Giá trị |
+|---|---|
+| `FLASK_SECRET_KEY` | **Bắt buộc**, chuỗi ngẫu nhiên ≥ 32 ký tự (`python3 -c 'import secrets;print(secrets.token_hex(32))'`) |
+| `MODEL_BACKEND` | `mobilenetv2` |
+| `SESSION_COOKIE_SECURE` | `1` |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Cho Trợ lý AI (tùy chọn) |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Lưu lịch sử (tùy chọn) |
+
+Sau khi deploy, mở `https://<project>.vercel.app/api/health` phải thấy `"ok": true` và
+`"available_models": ["mobilenetv2"]`. Dùng URL này cho `EXPO_PUBLIC_API_BASE_URL` của app mobile.
+
+Giới hạn Vercel: request tối đa 4.5 MB (app mobile tự thu nhỏ ảnh về cạnh dài 1600 px trước khi gửi);
+lần gọi đầu sau một thời gian nghỉ có thể chậm vài giây do khởi động lạnh. Nếu muốn đổi checkpoint,
+chạy lại `tools/deployment/export_mobilenet_onnx.py` rồi `vercel deploy --prod` từ thư mục này. File `.onnx` không nằm trên GitHub (repo công khai), nên phải deploy bằng Vercel CLI từ máy có file model, không dùng auto-deploy từ Git.

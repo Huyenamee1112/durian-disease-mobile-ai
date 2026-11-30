@@ -138,11 +138,15 @@ test("diagnosis and history finish while TTS remains pending", async () => {
       guidance: "Theo dõi cây.", uncertain: false, probabilities: [], model: "test",
     } }) });
   };
-  h.run('state.file = { type: "image/jpeg" }; state.imageUrl = "blob:test"');
+  h.run('state.file = { type: "image/jpeg" }; state.imageUrl = "blob:test"; state.imageReady = true; state.imageConfirmed = true');
   await h.run("predict()");
   assert.equal(h.get("#disease-name").textContent, "Lá khỏe");
   assert.equal(h.run("historyItems.length"), 1);
-  assert.equal(h.get("#predict-button").disabled, false);
+  assert.equal(h.get("#predict-button").disabled, true);
+  assert(h.get("#predict-button").classes.has("hidden"));
+  assert.equal(h.run("state.file"), null);
+  assert.equal(h.get("#image-preview").src, undefined);
+  assert.equal(h.get("#result-image").src, "blob:test");
   assert.equal(h.requests.filter(r => r.url === "/api/tts").length, 1);
   h.run("stopSpeech()");
 });
@@ -183,4 +187,74 @@ test("disease cards show descriptions, full morphology and searchable signs", ()
   h.run("renderDiseases()");
   assert.equal(h.get("#disease-list").children.length, 1);
   assert.equal(h.get("#disease-list").children[0].children[0].children[0].textContent, "Thán thư");
+});
+
+
+test("recognition cannot send an image before decoding finishes", async () => {
+  const h = setup();
+  h.run('state.file = {type: "image/jpeg"}; state.imageReady = false');
+  await h.run('predict()');
+  assert.equal(h.requests.length, 0);
+  assert.match(h.get("#toast").textContent, /chưa sẵn sàng/);
+});
+test("decoded photo enables recognition without confirmation; decoding errors disable it", () => {
+  const h = setup();
+  h.context.URL.createObjectURL = () => "blob:new";
+  h.context.URL.revokeObjectURL = () => {};
+  h.run('state.imageConfirmed = true; selectImage({type: "image/jpeg", size: 100})');
+  assert.equal(h.run('state.imageConfirmed'), false);
+  assert.equal(h.get('#predict-button').disabled, true);
+  h.get('#image-preview').onload();
+  assert.equal(h.run('state.imageReady'), true);
+  assert.equal(h.run('state.imageConfirmed'), true);
+  assert.equal(h.get('#predict-button').disabled, false);
+  h.get('#image-preview').onerror();
+  assert.equal(h.get('#predict-button').disabled, true);
+  assert.equal(h.run('state.imageConfirmed'), false);
+});
+
+test("rejected image clears upload preview and is never saved to history", async () => {
+  const h = setup();
+  const revoked = [];
+  h.context.URL.revokeObjectURL = url => revoked.push(url);
+  h.context.alert = () => {};
+  h.context.fetch = async () => ({ok: false, status: 422, json: async () => ({ok: false, message: "Ảnh chưa giống ảnh lá."})});
+  h.run('state.file = {type:"image/jpeg"}; state.imageUrl="blob:rejected"; state.imageReady=true; state.imageConfirmed=true');
+  h.get("#image-preview").src = "blob:rejected";
+  h.get("#preview-stage").classList.add("has-image");
+  await h.run("predict()");
+  assert.equal(h.run("state.file"), null);
+  assert.equal(h.run("state.imageBusy"), false);
+  assert.equal(h.get("#image-preview").src, undefined);
+  assert(!h.get("#preview-stage").classes.has("has-image"));
+  assert(h.get("#predict-button").classes.has("hidden"));
+  assert.equal(h.run("historyItems.length"), 0);
+  assert.deepEqual(revoked, ["blob:rejected"]);
+  assert.equal(h.get("#image-error").textContent, "Ảnh chưa giống ảnh lá.");
+  assert(!h.get("#image-error").classes.has("hidden"));
+});
+
+test("stop button follows cloud playback, pause, replay and completion", async () => {
+  const h = setup();
+  const hidden = () => h.get('#stop-speech').classes.has('hidden');
+  h.run('stopSpeech()');
+  assert(hidden());
+  await h.run('speak("Kết quả")');
+  assert(!hidden());
+  h.get('#cloud-audio').onpause(); assert(hidden());
+  h.get('#cloud-audio').onplaying(); assert(!hidden());
+  h.get('#cloud-audio').onended(); assert(hidden());
+  h.run('stopSpeech()'); assert(hidden());
+});
+test("device voice shows stop only while speaking and ignores cancelled callbacks", () => {
+  const h = setup({ttsProvider:'device'});
+  const utterances = [];
+  h.context.speechSynthesis.speak = u => utterances.push(u);
+  h.run('speak("Kết quả")');
+  assert(h.get('#stop-speech').classes.has('hidden'));
+  utterances[0].onstart(); assert(!h.get('#stop-speech').classes.has('hidden'));
+  utterances[0].onend(); assert(h.get('#stop-speech').classes.has('hidden'));
+  h.run('speak("Đọc lại")');
+  h.run('stopSpeech()');
+  utterances[1].onstart(); assert(h.get('#stop-speech').classes.has('hidden'));
 });

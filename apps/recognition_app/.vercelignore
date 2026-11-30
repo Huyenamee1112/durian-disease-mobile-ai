@@ -1,0 +1,9 @@
+__pycache__/
+instance/
+test_*.py
+test_*.cjs
+lib/
+assets/
+.env
+.env.local
+.vercel

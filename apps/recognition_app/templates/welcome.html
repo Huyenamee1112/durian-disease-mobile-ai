@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#08783f">
+  <title>Chào mừng bạn – Durian AI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='14') }}">
+</head>
+<body class="welcome-page">
+  <main class="welcome-card">
+    <img class="welcome-logo" src="{{ url_for('static', filename='durian-logo.png') }}" alt="Durian AI">
+    <p class="eyebrow">DURIAN AI</p>
+    <h1>Chào bạn!</h1>
+    <p>Nhập tên để bắt đầu kiểm tra lá sầu riêng.</p>
+    <form method="post" action="{{ url_for('welcome') }}">
+      <label class="user-name-field" for="user-name">Tên hoặc biệt danh
+        <input id="user-name" name="user_name" value="{{ name }}" type="text" required maxlength="100" autocomplete="name" placeholder="Bạn tên là gì?" aria-describedby="name-note{% if error %} name-error{% endif %}">
+      </label>
+      {% if error %}<p class="welcome-error" id="name-error" role="alert">{{ error }}</p>{% endif %}
+      <button class="primary-button" type="submit">Vào ứng dụng →</button>
+    </form>
+    <small id="name-note">Tên được lưu cùng ảnh và kết quả nhận diện.</small>
+  </main>
+</body>
+</html>

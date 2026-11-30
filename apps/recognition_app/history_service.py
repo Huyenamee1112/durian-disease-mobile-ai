@@ -32,6 +32,11 @@ def save_history(
         "image_path": image_path,
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
+    if prediction.get("user_name"):
+        record["user_name"] = prediction["user_name"]
+    for field in ("visitor_id", "usage_session_id"):
+        if prediction.get(field):
+            record[field] = prediction[field]
     common_headers = {"apikey": key, "Authorization": f"Bearer {key}"}
     if image_bytes and image_path:
         upload_request = Request(

@@ -10,34 +10,14 @@ from PIL import Image, ImageOps
 from torch import nn
 from torchvision import models, transforms
 
+from labels import LABELS
+
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MOBILENET_CHECKPOINT = REPO_ROOT / "ai/models/mobilenetv2/supabase_4class_20261003_balanced110/mobilenetv2_supabase_4class_best.pth"
 DINOV2_CHECKPOINT = REPO_ROOT / "ai/models/dinov2/field_balanced110_unfreeze2/dinov2_vits14_field_4class_best.pth"
 PAD_COLOR = (188, 205, 184)
 
-LABELS = {
-    "Leaf_Algal": {
-        "name": "Đốm rong",
-        "summary": "Lá có dấu hiệu nghi mắc bệnh đốm rong.",
-        "guidance": "Theo dõi vùng đốm, giữ vườn thông thoáng và nhờ cán bộ nông nghiệp kiểm tra trước khi xử lý.",
-    },
-    "Leaf_Blight": {
-        "name": "Cháy lá",
-        "summary": "Lá có dấu hiệu nghi mắc bệnh cháy lá.",
-        "guidance": "Kiểm tra độ ẩm, khả năng thoát nước và mức độ lan rộng trên các lá lân cận.",
-    },
-    "Leaf_Colletotrichum": {
-        "name": "Thán thư",
-        "summary": "Lá có dấu hiệu nghi mắc bệnh thán thư.",
-        "guidance": "Cách ly lá bệnh nếu phù hợp và liên hệ người có chuyên môn để xác nhận biện pháp xử lý.",
-    },
-    "Leaf_Healthy": {
-        "name": "Lá khỏe",
-        "summary": "Mô hình chưa phát hiện dấu hiệu rõ của ba bệnh đang hỗ trợ.",
-        "guidance": "Tiếp tục theo dõi cây; chụp lại nếu lá xuất hiện triệu chứng mới hoặc ảnh hiện tại chưa rõ.",
-    },
-}
 
 
 def choose_device() -> torch.device:
@@ -124,7 +104,8 @@ class ModelRegistry:
         checkpoint = torch.load(DINOV2_CHECKPOINT, map_location="cpu", weights_only=False)
         model_name = checkpoint.get("model_name", "dinov2_vits14")
         hub_repo = os.environ.get("DINOV2_HUB_REPO", "facebookresearch/dinov2")
-        backbone = torch.hub.load(hub_repo, model_name, pretrained=False)
+        source = "local" if Path(hub_repo).is_dir() else "github"
+        backbone = torch.hub.load(hub_repo, model_name, source=source, pretrained=False)
         model = DINOv2Classifier(backbone, int(backbone.embed_dim), len(checkpoint["class_names"]))
         model.load_state_dict(checkpoint["model_state_dict"])
         return LoadedModel(

@@ -1,6 +1,6 @@
 const $ = (selector) => document.querySelector(selector);
 const careCatalog = window.DURIAN_CARE || { guides: {}, sources: {}, unconfirmed: null };
-const state = { file: null, imageUrl: "", diagnosis: null, resultImage: "", resultOrigin: "home" };
+const state = { file: null, imageReady: false, imageConfirmed: false, imageBusy: false, imageUrl: "", diagnosis: null, resultImage: "", resultOrigin: "home" };
 function readStored(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
 }
@@ -29,6 +29,7 @@ function notify(message) {
 }
 function navigate(screen) {
   stopSpeech();
+  window.CaptureGuide?.close();
   document.querySelectorAll(".screen").forEach((node) => node.classList.toggle("active", node.id === `${screen}-screen`));
   document.querySelectorAll("[data-screen]").forEach((button) => {
     const active = button.dataset.screen === screen || (screen === "result" && button.dataset.screen === state.resultOrigin);
@@ -42,11 +43,27 @@ document.querySelectorAll("[data-screen]").forEach((button) => button.onclick = 
 const cameraInput = $("#camera-input");
 const galleryInput = $("#gallery-input");
 
-$("#camera-button").onclick = () => cameraInput.click();
-$("#gallery-button").onclick = () => galleryInput.click();
+$("#camera-button").onclick = () => {
+  if (window.CaptureGuide) window.CaptureGuide.open(() => { notify("Camera web chưa khả dụng. Chụp bằng camera điện thoại rồi kiểm tra ảnh trước khi nhận diện."); cameraInput.value = ""; cameraInput.click(); });
+  else cameraInput.click();
+};
+$("#gallery-button").onclick = () => { galleryInput.value = ""; galleryInput.click(); };
 $("#predict-button").onclick = predict;
 $("#back-button").onclick = () => navigate(state.resultOrigin);
-$("#retry-button").onclick = showHome;
+function resetSelectedImage() {
+  if (state.imageUrl && state.imageUrl !== state.resultImage) URL.revokeObjectURL(state.imageUrl);
+  state.file = null; state.imageUrl = ""; state.imageReady = false; state.imageConfirmed = false;
+  const preview = $("#image-preview");
+  preview.onload = null; preview.onerror = null;
+  preview.removeAttribute("src");
+  cameraInput.value = ""; galleryInput.value = "";
+  $("#preview-stage").classList.remove("has-image");
+  $("#predict-button").classList.add("hidden");
+  $("#predict-button").disabled = true;
+  $("#camera-button").classList.remove("hidden");
+  $("#gallery-button").classList.remove("hidden");
+}
+$("#retry-button").onclick = () => { resetSelectedImage(); showHome(); };
 $("#open-agent").onclick = openAgent;
 $("#ask-from-result").onclick = openAgent;
 $("#close-agent").onclick = () => $("#agent-panel").classList.add("hidden");
@@ -62,19 +79,37 @@ $("#settings-button").onclick = () => navigate("settings");
 [cameraInput, galleryInput].forEach((input) => input.addEventListener("change", () => selectImage(input.files[0])));
 
 function selectImage(file) {
-  if (!file) return;
+  if (!file || state.imageBusy) return;
   if (!file.type.startsWith("image/")) return alert("Vui lòng chọn tệp ảnh.");
   if (file.size > 12 * 1024 * 1024) return alert("Ảnh phải nhỏ hơn 12 MB.");
-  if (state.imageUrl) URL.revokeObjectURL(state.imageUrl);
+  $("#image-error").classList.add("hidden");
+  $("#image-error").textContent = "";
+  if (state.imageUrl && state.imageUrl !== state.resultImage) URL.revokeObjectURL(state.imageUrl);
+  state.imageReady = false; state.imageConfirmed = false;
+  $("#predict-button").disabled = true;
   state.file = file;
   state.imageUrl = URL.createObjectURL(file);
-  $("#image-preview").src = state.imageUrl;
+  const preview = $("#image-preview");
+  preview.onload = () => {
+    state.imageReady = true; state.imageConfirmed = true;
+    $("#predict-button").disabled = state.imageBusy;
+  };
+  preview.onerror = () => {
+    state.imageReady = false; state.imageConfirmed = false;
+    $("#camera-button").classList.remove("hidden");
+    $("#gallery-button").classList.remove("hidden");
+    $("#predict-button").disabled = true;
+    $("#model-status").textContent = "Không mở được ảnh. Hãy chọn ảnh JPG, PNG hoặc WebP khác.";
+  };
+  preview.src = state.imageUrl;
   $("#preview-stage").classList.add("has-image");
   $("#predict-button").classList.remove("hidden");
 }
 
 async function predict() {
-  if (!state.file) return;
+  if (!state.file || state.imageBusy) return;
+  if (!state.imageReady || !state.imageConfirmed) return notify("Ảnh chưa sẵn sàng. Vui lòng chờ ảnh mở xong hoặc chọn ảnh khác.");
+  state.imageBusy = true;
   const button = $("#predict-button");
   button.disabled = true; button.textContent = "Đang phân tích ảnh…";
   $("#model-status").textContent = "Đang gửi ảnh tới mô hình";
@@ -86,18 +121,25 @@ async function predict() {
   try {
     const response = await fetch("/api/predict", { method: "POST", body });
     const payload = await response.json();
-    if (!response.ok || !payload.ok) throw new Error(payload.message || "Nhận diện thất bại");
+    if (!response.ok || !payload.ok) {
+      if (response.status === 422) resetSelectedImage();
+      throw new Error(payload.message || "Nhận diện thất bại");
+    }
     state.diagnosis = payload.result;
     state.resultOrigin = "home";
+    if (state.resultImage?.startsWith("blob:") && state.resultImage !== submittedImage) URL.revokeObjectURL(state.resultImage);
     state.resultImage = submittedImage;
     renderResult(payload.result);
+    resetSelectedImage();
     if (settings.autoSpeak) speakDiagnosis();
     await saveLocalHistory(payload.result, submittedFile);
   } catch (error) {
-    alert(error.message);
-    $("#model-status").textContent = "Không thể nhận diện, vui lòng thử lại";
+    $("#image-error").textContent = error.message;
+    $("#image-error").classList.remove("hidden");
+    $("#model-status").textContent = "Chưa nhận diện được. Xem thông báo phía trên.";
   } finally {
-    button.disabled = false; button.textContent = "Nhận diện ảnh này";
+    state.imageBusy = false;
+    button.disabled = !state.imageConfirmed; button.textContent = "Nhận diện ảnh này";
   }
 }
 
@@ -127,6 +169,11 @@ function renderResult(result) {
 
 function showHome() { navigate("home"); }
 
+let activeUtterance = null;
+function showSpeechStop(active) {
+  $("#stop-speech").classList.toggle("hidden", !active);
+  $("#result-speech-row").classList.toggle("is-speaking", active);
+}
 function speakDevice(text) {
   if (!("speechSynthesis" in window)) return notify("Trình duyệt này chưa hỗ trợ đọc văn bản.");
   speechSynthesis.cancel();
@@ -135,7 +182,12 @@ function speakDevice(text) {
   utterance.rate = Number(settings.rate);
   utterance.voice = speechSynthesis.getVoices().find((voice) => voice.voiceURI === settings.voice)
     || speechSynthesis.getVoices().find((voice) => voice.lang.toLowerCase().startsWith("vi")) || null;
+  activeUtterance = utterance;
+  utterance.onstart = () => { if (activeUtterance === utterance) showSpeechStop(true); };
+  utterance.onend = () => { if (activeUtterance === utterance) { activeUtterance = null; showSpeechStop(false); } };
   utterance.onerror = (event) => {
+    if (activeUtterance !== utterance) return;
+    activeUtterance = null; showSpeechStop(false);
     if (!["interrupted", "canceled"].includes(event.error)) notify("Không phát được giọng đọc. Hãy thử giọng khác hoặc kiểm tra thiết bị.");
   };
   speechSynthesis.speak(utterance);
@@ -147,6 +199,8 @@ function speechStatus(message) {
   $("#voice-preview-status").textContent = message;
 }
 function stopSpeech() {
+  activeUtterance = null;
+  showSpeechStop(false);
   const previous = speechController;
   speechController = null;
   if (previous) previous.abort();
@@ -154,6 +208,7 @@ function stopSpeech() {
   cloudAudio.onerror = null;
   cloudAudio.onplaying = null;
   cloudAudio.onended = null;
+  cloudAudio.onpause = null;
   cloudAudio.pause();
   cloudAudio.removeAttribute("src");
   cloudAudio.load();
@@ -189,6 +244,7 @@ function playCloudAudio(url, controller) {
       cloudAudio.play().then(() => {
         if (!current()) return aborted();
         speechStatus("Đang đọc bằng giọng Google.");
+        showSpeechStop(true);
         finish();
       }).catch((error) => {
         if (!current()) return aborted();
@@ -225,6 +281,7 @@ async function speak(text) {
     cloudAudio.oncanplay = null;
     cloudAudio.onerror = null;
     cloudAudio.pause();
+    showSpeechStop(false);
     cloudAudio.classList.add("hidden");
     speechStatus(message + " Đang dùng giọng thiết bị.");
     notify(message + " Đang dùng giọng thiết bị dự phòng.");
@@ -245,10 +302,11 @@ async function speak(text) {
     await playCloudAudio(payload.audio_url, controller);
     if (speechController !== controller || controller.signal.aborted) return;
     cloudAudio.onplaying = () => {
-      if (speechController === controller) speechStatus("Đang đọc bằng giọng Google.");
+      if (speechController === controller) { showSpeechStop(true); speechStatus("Đang đọc bằng giọng Google."); }
     };
+    cloudAudio.onpause = () => { if (speechController === controller) showSpeechStop(false); };
     cloudAudio.onended = () => {
-      if (speechController === controller) speechStatus("Đã đọc xong. Có thể nhấn Nghe để nghe lại.");
+      if (speechController === controller) { showSpeechStop(false); speechStatus("Đã đọc xong. Có thể nhấn Nghe để nghe lại."); }
     };
     cloudAudio.onerror = () => fallback("Phát âm thanh Google bị gián đoạn.");
   } catch (error) {
@@ -311,7 +369,8 @@ let chatDiagnosis = {};
 function openAgent() {
   $("#agent-panel").classList.remove("hidden");
   if (!chatHistory.length) chatDiagnosis = state.diagnosis || {};
-  $("#agent-context").textContent = chatDiagnosis.disease_name ? `Đang trao đổi về kết quả: ${chatDiagnosis.disease_name}. Tạo cuộc trò chuyện mới để dùng kết quả mới nhất.` : "Bạn có thể hỏi về triệu chứng, chăm sóc, nước tưới và dinh dưỡng sầu riêng.";
+  $("#agent-context").textContent = chatDiagnosis.disease_name ? `Đang trao đổi về kết quả: ${chatDiagnosis.disease_name}. Tạo cuộc trò chuyện mới để dùng kết quả mới nhất.` : "";
+  $("#agent-context").classList.toggle("hidden", !chatDiagnosis.disease_name);
   $("#agent-question").focus();
 }
 function chatMessage(role, text) {

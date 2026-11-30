@@ -7,6 +7,11 @@ from test_app import FakeRegistry, image_bytes
 
 
 class CareGuideTest(unittest.TestCase):
+    def setUp(self):
+        from image_quality import ImageQualityResult
+        quality = patch("app.inspect_image", return_value=ImageQualityResult(True, "OK"))
+        quality.start(); self.addCleanup(quality.stop)
+
     def test_each_class_has_actions_and_resolvable_sources(self):
         self.assertEqual(set(CATALOG["guides"]), {"Leaf_Algal", "Leaf_Blight", "Leaf_Colletotrichum", "Leaf_Healthy"})
         for label in CATALOG["guides"]:
@@ -69,6 +74,7 @@ class CareGuideTest(unittest.TestCase):
 
     def test_home_includes_offline_guides(self):
         client = create_app(model_registry=FakeRegistry()).test_client()
-        page = client.get("/").get_data(as_text=True)
+        client.post("/", data={"user_name": "Test"})
+        page = client.get("/app").get_data(as_text=True)
         self.assertIn("window.DURIAN_CARE", page)
         self.assertIn('id="care-details"', page)
