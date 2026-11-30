@@ -6,17 +6,44 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "scheme": "durianai",
+    "icon": "./assets/icon.png",
     "android": {
       "package": "com.huyen.durianai",
       "versionCode": 1,
-      "permissions": ["CAMERA"],
-      "adaptiveIcon": { "backgroundColor": "#F0FAF4" }
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#F0FAF4"
+      },
+      "permissions": [
+        "android.permission.CAMERA"
+      ],
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
     "plugins": [
-      ["expo-image-picker", {
-        "photosPermission": "Cho phép Durian AI chọn ảnh lá để nhận diện.",
-        "cameraPermission": "Cho phép Durian AI chụp ảnh lá để nhận diện."
-      }]
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "backgroundColor": "#F0FAF4"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": false,
+          "cameraPermission": "Cho phép Durian AI chụp ảnh lá để nhận diện.",
+          "microphonePermission": false
+        }
+      ]
     ]
   }
 }

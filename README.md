@@ -22,7 +22,7 @@ durian-disease-mobile-ai/
 | Nhận diện | MobileNetV2 (4 lớp), chạy bằng ONNX Runtime | https://durian-ai-recognition.vercel.app |
 | Trợ lý AI | Gemini, kèm tài liệu kỹ thuật có trích nguồn | endpoint `/api/agent` |
 | Thu thập dữ liệu | Flask + Supabase Storage/Postgres | Vercel |
-| Mobile | Expo SDK 53 | Google Play (đang chuẩn bị) |
+| Mobile | Expo SDK 57 (Android 16 / API 36) | Google Play (đang chuẩn bị) |
 
 ## Luồng hệ thống
 

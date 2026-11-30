@@ -49,6 +49,13 @@ eas build --platform android --profile production
 - Khai báo quyền Camera và mục đích nhận diện lá. Không yêu cầu quyền không dùng.
 - Tải `.aab` lên **Internal testing** trước; chỉ phát hành Production sau khi test đạt.
 
+## Cấu hình Android
+
+- Expo SDK 57, target/compile SDK **36** (yêu cầu của Google Play từ 31/08/2026).
+- Quyền: chỉ `CAMERA` và `INTERNET`. Chọn ảnh dùng Android Photo Picker nên không xin quyền
+  đọc ảnh; quyền ảnh/micro/bộ nhớ/hiển thị đè bị chặn trong `app.json` (`blockedPermissions`).
+- Icon, adaptive icon, splash: `assets/`; icon 512×512 cho trang Play: `store/play-icon-512.png`.
+
 ## Giới hạn hiện tại
 
 - App không nhúng trọng số MobileNetV2; backend phải đang hoạt động và kết nối được.

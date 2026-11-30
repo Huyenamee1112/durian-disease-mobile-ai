@@ -1,13 +1,15 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import * as ImageManipulator from "expo-image-manipulator";
+import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import * as Speech from "expo-speech";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator, Alert, Image, Platform, Pressable, SafeAreaView,
+  ActivityIndicator, Alert, Image, Pressable,
   ScrollView, StyleSheet, Text, TextInput, View,
 } from "react-native";
+// SafeAreaView của react-native chỉ có tác dụng trên iOS; Android 15+ bắt buộc edge-to-edge.
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 const API_BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL || "").replace(/\/$/, "");
 const NAME_KEY = "durian_ai_user_name";
@@ -57,6 +59,10 @@ function networkMessage(error: unknown, fallback: string) {
 }
 
 export default function App() {
+  return <SafeAreaProvider><DurianApp /></SafeAreaProvider>;
+}
+
+function DurianApp() {
   const [name, setName] = useState("");
   const [draftName, setDraftName] = useState("");
   const [imageUri, setImageUri] = useState<string | null>(null);
@@ -91,12 +97,13 @@ export default function App() {
   }
 
   async function pickImage(useCamera: boolean) {
-    const permission = useCamera
-      ? await ImagePicker.requestCameraPermissionsAsync()
-      : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert("Cần quyền truy cập", useCamera ? "Hãy cho phép dùng camera để chụp lá." : "Hãy cho phép chọn ảnh để tiếp tục.");
-      return;
+    // Thư viện ảnh dùng Android Photo Picker: không cần (và không xin) quyền đọc ảnh.
+    if (useCamera) {
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert("Cần quyền truy cập", "Hãy cho phép dùng camera để chụp lá.");
+        return;
+      }
     }
     const result = useCamera
       ? await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.9, allowsEditing: false })
@@ -106,13 +113,13 @@ export default function App() {
     let uploadUri = asset.uri;
     try {
       const longEdge = Math.max(asset.width || 0, asset.height || 0);
-      const resize = longEdge > MAX_UPLOAD_EDGE
-        ? [{ resize: (asset.width >= asset.height ? { width: MAX_UPLOAD_EDGE } : { height: MAX_UPLOAD_EDGE }) }]
-        : [];
+      const context = ImageManipulator.manipulate(asset.uri);
+      if (longEdge > MAX_UPLOAD_EDGE) {
+        context.resize(asset.width >= asset.height ? { width: MAX_UPLOAD_EDGE } : { height: MAX_UPLOAD_EDGE });
+      }
       // Luôn xuất lại JPEG: giảm dung lượng, xử lý HEIC và xoay ảnh theo EXIF.
-      const output = await ImageManipulator.manipulateAsync(asset.uri, resize, {
-        compress: 0.85, format: ImageManipulator.SaveFormat.JPEG,
-      });
+      const rendered = await context.renderAsync();
+      const output = await rendered.saveAsync({ compress: 0.85, format: SaveFormat.JPEG });
       uploadUri = output.uri;
     } catch {
       Alert.alert("Không xử lý được ảnh", "Hãy chụp hoặc chọn ảnh khác.");
