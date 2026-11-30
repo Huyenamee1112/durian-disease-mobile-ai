@@ -116,11 +116,14 @@ async function predict() {
   const submittedFile = state.file;
   const submittedImage = state.imageUrl;
   const body = new FormData();
-  body.append("image", submittedFile);
+  body.append("image", await shrinkForUpload(submittedFile));
   body.append("model", window.DURIAN_CONFIG.defaultBackend);
   try {
     const response = await fetch("/api/predict", { method: "POST", body });
-    const payload = await response.json();
+    const payload = await response.json().catch(() => ({
+      ok: false,
+      message: response.status === 413 ? "Ảnh quá lớn để gửi lên máy chủ. Hãy chụp lại hoặc chọn ảnh khác." : `Máy chủ đang gặp sự cố (mã ${response.status}). Vui lòng thử lại sau.`,
+    }));
     if (!response.ok || !payload.ok) {
       if (response.status === 422) resetSelectedImage();
       throw new Error(payload.message || "Nhận diện thất bại");
@@ -423,6 +426,22 @@ $("#agent-form").onsubmit = async (event) => {
     if (chatController === controller) { chatController = null; $("#agent-send").disabled = false; }
   }
 };
+
+// Vercel từ chối request > 4.5 MB: ảnh lớn được thu về cạnh dài 2048 px (vẫn ≥ 480 px cho bộ lọc chất lượng).
+const UPLOAD_LIMIT_BYTES = 3.5 * 1024 * 1024, UPLOAD_MAX_EDGE = 2048;
+async function shrinkForUpload(file) {
+  if (!file || file.size <= UPLOAD_LIMIT_BYTES) return file;
+  let bitmap;
+  try { bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch { return file; }
+  try {
+    const ratio = Math.min(1, UPLOAD_MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * ratio); canvas.height = Math.round(bitmap.height * ratio);
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+    return blob ? new File([blob], "la-sau-rieng.jpg", { type: "image/jpeg" }) : file;
+  } finally { bitmap.close(); }
+}
 
 async function makeThumbnail(file) {
   if (!file) return "";
