@@ -1,0 +1,4 @@
+
+# EAS local credentials (never commit)
+credentials.json
+credentials/
