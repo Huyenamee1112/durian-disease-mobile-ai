@@ -52,13 +52,14 @@ export function careGuideFor(result: Diagnosis): CareGuide | null {
   return result.care_guide || catalogGuide(catalog.guides[result.label]);
 }
 
+/** Confident "healthy" only: a low-confidence healthy guess must not look reassuring. */
 export function isHealthy(result: Diagnosis) {
-  return result.label === "Leaf_Healthy" || result.disease_name === "Lá khỏe";
+  return !result.uncertain && (result.label === "Leaf_Healthy" || result.disease_name === "Lá khỏe");
 }
 
 export function diagnosisTitle(result: Diagnosis) {
-  if (isHealthy(result)) return "Lá khỏe";
-  return result.uncertain ? `Chưa chắc chắn: ${result.disease_name}` : `Nghi mắc ${result.disease_name}`;
+  if (result.uncertain) return `Chưa chắc chắn: ${result.disease_name}`;
+  return isHealthy(result) ? "Lá khỏe" : `Nghi mắc ${result.disease_name}`;
 }
 
 export function speechTextFor(result: Diagnosis) {

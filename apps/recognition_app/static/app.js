@@ -147,15 +147,14 @@ async function predict() {
 }
 
 function renderResult(result) {
-  const isHealthy = result.label === "Leaf_Healthy" || result.disease_name === "Lá khỏe";
+  // A low-confidence "healthy" guess must not look reassuring.
+  const isHealthy = !result.uncertain && (result.label === "Leaf_Healthy" || result.disease_name === "Lá khỏe");
   $("#result-image").src = state.resultImage || "";
   $("#result-image").classList.toggle("hidden", !state.resultImage);
   $("#disease-name").classList.toggle("healthy-result", isHealthy);
-  $("#disease-name").textContent = isHealthy
-    ? "Lá khỏe"
-    : result.uncertain
-      ? `Chưa chắc chắn: ${result.disease_name}`
-      : `Nghi mắc ${result.disease_name}`;
+  $("#disease-name").textContent = result.uncertain
+    ? `Chưa chắc chắn: ${result.disease_name}`
+    : isHealthy ? "Lá khỏe" : `Nghi mắc ${result.disease_name}`;
   $("#confidence").textContent = `${Math.round(result.confidence * 100)}%`;
   const care = careGuideFor(result);
   $("#guidance").textContent = care?.summary || result.guidance;
