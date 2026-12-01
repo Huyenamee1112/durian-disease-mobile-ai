@@ -49,6 +49,21 @@ eas build --platform android --profile production
 - Khai báo quyền Camera và mục đích nhận diện lá. Không yêu cầu quyền không dùng.
 - Tải `.aab` lên **Internal testing** trước; chỉ phát hành Production sau khi test đạt.
 
+## Cấu trúc
+
+Giao diện bám theo bản web (`apps/recognition_app`): 4 tab Chẩn đoán · Bệnh · Lịch sử · Kiến thức,
+Cài đặt, màn hình kết quả có hướng dẫn kèm nguồn và Trợ lý AI hội thoại nhiều lượt.
+
+| File | Nội dung |
+|---|---|
+| `App.tsx` | Trạng thái, điều hướng tab, nút Back Android, nhận diện, lịch sử, trợ lý |
+| `src/screens.tsx` | Các màn hình: Welcome, Home, Result, Diseases, History, Knowledge, Settings, AgentSheet |
+| `src/components.tsx` | TopBar, BottomNav, CareGuideView, ArticleCard, HistoryRow… |
+| `src/api.ts` | Gọi `/api/predict`, `/api/agent` (ảnh gửi bằng `File` của expo-file-system) |
+| `src/storage.ts` | Tên, cài đặt, lịch sử 20 lần (ảnh thu nhỏ base64) trong AsyncStorage |
+| `src/speech.ts` | Giọng đọc của thiết bị (`expo-speech`) |
+| `src/content/` | Hướng dẫn bệnh và bài đọc, đồng bộ từ web: `node scripts/sync-content.mjs` |
+
 ## Cấu hình Android
 
 - Expo SDK 57, target/compile SDK **36** (yêu cầu của Google Play từ 31/08/2026).
