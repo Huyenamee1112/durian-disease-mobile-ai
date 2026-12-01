@@ -427,7 +427,7 @@ $("#agent-form").onsubmit = async (event) => {
   }
 };
 
-// Vercel từ chối request > 4.5 MB: ảnh lớn được thu về cạnh dài 2048 px (vẫn ≥ 480 px cho bộ lọc chất lượng).
+// Vercel từ chối request > 4.5 MB: ảnh lớn được thu về cạnh dài 2048 px (vẫn ≥ 224 px cho bộ lọc chất lượng).
 const UPLOAD_LIMIT_BYTES = 3.5 * 1024 * 1024, UPLOAD_MAX_EDGE = 2048;
 async function shrinkForUpload(file) {
   if (!file || file.size <= UPLOAD_LIMIT_BYTES) return file;

@@ -223,7 +223,7 @@ Trang `/` yêu cầu nhập tên/biệt danh (1–100 ký tự), rồi chuyển 
 
 ### Bộ lọc ảnh của app thu thập
 
-`image_quality.py` được tái sử dụng từ app thu thập, chạy mặc định trước model bệnh: ảnh nhỏ hơn 480px ở cạnh ngắn, quá tối/chói, ít chi tiết hoặc không đạt quy tắc màu lá/da/bầu trời bị từ chối HTTP422 và không lưu lịch sử. Bộ lọc hoàn toàn cục bộ, không dùng Gemini. Đây là heuristic, có thể bỏ sót đồ vật màu xanh hoặc loại nhầm lá bệnh ít xanh; không xác thực loài. Bộ lọc nhị phân ở `leaf_filter.py` vẫn chỉ chạy nếu có LEAF_FILTER_CHECKPOINT; chưa có checkpoint huấn luyện nên hiện chưa bật. Không thay đổi kết quả thí nghiệm lịch sử.
+`image_quality.py` được tái sử dụng từ app thu thập, chạy mặc định trước model bệnh: ảnh nhỏ hơn 224px ở cạnh ngắn (kích thước đầu vào của model; đổi bằng `IMAGE_MIN_SIDE`, app thu thập vẫn giữ 480px cho dữ liệu huấn luyện), quá tối/chói, ít chi tiết hoặc không đạt quy tắc màu lá/da/bầu trời bị từ chối HTTP422 và không lưu lịch sử. Bộ lọc hoàn toàn cục bộ, không dùng Gemini. Đây là heuristic, có thể bỏ sót đồ vật màu xanh hoặc loại nhầm lá bệnh ít xanh; không xác thực loài. Bộ lọc nhị phân ở `leaf_filter.py` vẫn chỉ chạy nếu có LEAF_FILTER_CHECKPOINT; chưa có checkpoint huấn luyện nên hiện chưa bật. Không thay đổi kết quả thí nghiệm lịch sử.
 
 ### Mã khách và mã phiên tự động
 

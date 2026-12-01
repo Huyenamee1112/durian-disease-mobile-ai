@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import os
 from io import BytesIO
 
 from PIL import Image, ImageChops, ImageFilter, ImageStat, UnidentifiedImageError
@@ -23,9 +24,10 @@ def inspect_image(content: bytes) -> ImageQualityResult:
     except (UnidentifiedImageError, OSError):
         return ImageQualityResult(False, "Không mở được tệp ảnh. Hãy chọn lại ảnh JPG, PNG hoặc WebP.")
 
-    if min(image.size) < 480:
+    min_side = _min_side()
+    if min(image.size) < min_side:
         return ImageQualityResult(
-            False, f"Ảnh có độ phân giải thấp, hãy chụp gần lá hơn. Ảnh hiện tại {image.width} × {image.height} pixel; cần ít nhất 480 pixel ở cả hai chiều. Hãy dùng ảnh gốc thay vì ảnh thu nhỏ."
+            False, f"Ảnh quá nhỏ để nhận diện ({image.width} × {image.height} pixel; cần ít nhất {min_side} pixel mỗi chiều). Hãy chụp gần lá hơn hoặc chọn ảnh lớn hơn."
         )
 
     preview = image.copy()
@@ -74,6 +76,15 @@ def inspect_image(content: bytes) -> ImageQualityResult:
         )
 
     return ImageQualityResult(True, "Ảnh đạt yêu cầu.", image)
+
+
+def _min_side() -> int:
+    """Model input is 224×224, so anything at least that size carries enough detail.
+    (The collection app keeps its stricter 480 px rule for training data.)"""
+    try:
+        return max(64, int(os.environ.get("IMAGE_MIN_SIDE", "224")))
+    except ValueError:
+        return 224
 
 
 def _sharp_tile_scores(image: Image.Image) -> list[float]:
