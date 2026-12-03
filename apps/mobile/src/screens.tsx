@@ -162,7 +162,7 @@ export function ResultScreen({ result, image, speaking, onBack, onSpeak, onStop,
 
 /* --------------------------------------------------------------- Diseases */
 
-export function DiseasesScreen() {
+export function DiseasesScreen({ onBack }: { onBack: () => void }) {
   const [term, setTerm] = useState("");
   const filtered = useMemo(() => diseaseGuides.filter((guide) => normalize([
     guide.name, guide.intro, guide.summary, guide.differential,
@@ -170,7 +170,7 @@ export function DiseasesScreen() {
   ].join(" ")).includes(normalize(term.trim()))), [term]);
   return (
     <View style={{ gap: 12 }}>
-      <PageHeading eyebrow="THƯ VIỆN BỆNH LÁ" title="Hiểu dấu hiệu trên lá" text="Nhận biết hình dạng vết bệnh, đối chiếu dấu hiệu và xem hướng xử lý có nguồn." />
+      <PageHeading eyebrow="THƯ VIỆN BỆNH LÁ" title="Hiểu dấu hiệu trên lá" text="Nhận biết hình dạng vết bệnh, đối chiếu dấu hiệu và xem hướng xử lý có nguồn." onBack={onBack} />
       <TextInput value={term} onChangeText={setTerm} placeholder="Tìm bệnh hoặc triệu chứng: đốm, cháy…" style={ui.input} />
       {filtered.map((guide) => (
         <Collapsible key={guide.name} title={guide.name || ""} subtitle={guide.short_description} hint="Mở để xem dấu hiệu và cách xử lý">
@@ -185,12 +185,13 @@ export function DiseasesScreen() {
 
 /* ---------------------------------------------------------------- History */
 
-export function HistoryScreen({ items, onOpen, onDelete, onClear }: {
+export function HistoryScreen({ items, onOpen, onDelete, onClear, onBack }: {
+  onBack: () => void;
   items: HistoryItem[]; onOpen: (item: HistoryItem) => void; onDelete: (item: HistoryItem) => void; onClear: () => void;
 }) {
   return (
     <View style={{ gap: 10 }}>
-      <PageHeading eyebrow="NHẬT KÝ CỦA BẠN" title="Lịch sử nhận diện" text="Ảnh và kết quả được lưu trên điện thoại này." />
+      <PageHeading eyebrow="NHẬT KÝ CỦA BẠN" title="Lịch sử nhận diện" text="Ảnh và kết quả được lưu trên điện thoại này." onBack={onBack} />
       <View style={ui.sectionTitle}>
         <Text style={{ color: colors.muted }}>{items.length} lần nhận diện</Text>
         {items.length ? <Pressable onPress={onClear}><Text style={ui.textButton}>Xóa tất cả</Text></Pressable> : null}
@@ -212,14 +213,14 @@ const guides = [
   { title: "04 · Khi nào cần người có chuyên môn?", body: ["Khi vết bệnh lan nhanh, nhiều lá rụng, cây héo hoặc triệu chứng tái diễn, hãy liên hệ cán bộ bảo vệ thực vật. Mang theo ảnh lá, ảnh toàn cây và lịch chăm sóc.", "Không chọn thuốc hoặc liều lượng chỉ dựa trên kết quả AI."] },
 ];
 
-export function KnowledgeScreen() {
+export function KnowledgeScreen({ onBack }: { onBack: () => void }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const filtered = articles.filter((article) => (!category || article.category === category)
     && normalize([article.title, article.source, article.summary, ...article.tags].join(" ")).includes(normalize(query.trim())));
   return (
     <View style={{ gap: 12 }}>
-      <PageHeading eyebrow="CẨM NANG THỰC HÀNH" title="Chăm cây có cơ sở" text="Bắt đầu từ ảnh rõ và quan sát đúng." />
+      <PageHeading eyebrow="CẨM NANG THỰC HÀNH" title="Chăm cây có cơ sở" text="Bắt đầu từ ảnh rõ và quan sát đúng." onBack={onBack} />
       <View style={ui.sectionTitle}><Text style={ui.h2}>Bài đọc chọn lọc</Text><Text style={{ color: colors.muted }}>{articles.length} tài liệu</Text></View>
       <Text style={ui.body}>Tóm tắt để chọn bài phù hợp, đọc đầy đủ tại nguồn gốc.</Text>
       <TextInput value={query} onChangeText={setQuery} placeholder="Tên bài, nguồn, thán thư…" style={ui.input} />
@@ -241,14 +242,15 @@ export function KnowledgeScreen() {
 
 /* --------------------------------------------------------------- Settings */
 
-export function SettingsScreen({ settings, voices, speaking, userName, onChange, onTest, onStop, onRename }: {
+export function SettingsScreen({ settings, voices, speaking, userName, onChange, onTest, onStop, onRename, onBack }: {
+  onBack: () => void;
   settings: Settings; voices: { identifier: string; name: string }[]; speaking: boolean; userName: string;
   onChange: (next: Settings) => void; onTest: () => void; onStop: () => void; onRename: () => void;
 }) {
   const setRate = (delta: number) => onChange({ ...settings, rate: Math.min(1.3, Math.max(0.6, Math.round((settings.rate + delta) * 100) / 100)) });
   return (
     <View style={{ gap: 12 }}>
-      <PageHeading eyebrow="TÙY CHỈNH TRẢI NGHIỆM" title="Cài đặt" text="Các lựa chọn được lưu trên điện thoại này." />
+      <PageHeading eyebrow="TÙY CHỈNH TRẢI NGHIỆM" title="Cài đặt" text="Các lựa chọn được lưu trên điện thoại này." onBack={onBack} />
       <View style={ui.infoCard}>
         <Text style={ui.h2}>Giọng đọc tiếng Việt</Text>
         <View style={st.settingRow}>

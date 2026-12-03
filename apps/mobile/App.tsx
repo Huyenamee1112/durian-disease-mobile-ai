@@ -35,6 +35,7 @@ function DurianApp() {
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [screen, setScreen] = useState<Screen>("home");
   const [resultOrigin, setResultOrigin] = useState<Screen>("home");
+  const [settingsOrigin, setSettingsOrigin] = useState<Screen>("home");
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,11 +69,12 @@ function DurianApp() {
       if (agentOpen) { setAgentOpen(false); stopSpeech(); return true; }
       if (renaming && name) { setRenaming(false); return true; }
       if (screen === "result") { navigate(resultOrigin); return true; }
+      if (screen === "settings") { navigate(settingsOrigin); return true; }
       if (screen !== "home") { navigate("home"); return true; }
       return false;
     });
     return () => sub.remove();
-  }, [agentOpen, renaming, name, screen, resultOrigin, navigate]);
+  }, [agentOpen, renaming, name, screen, resultOrigin, settingsOrigin, navigate]);
 
   function updateSettings(next: Settings) {
     setSettings(next); saveSettings(next);
@@ -218,7 +220,7 @@ function DurianApp() {
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <StatusBar style="dark" />
-      <TopBar onSettings={() => navigate("settings")} />
+      <TopBar onSettings={() => { if (screen !== "settings") setSettingsOrigin(screen); navigate("settings"); }} />
       <View style={styles.greeting}>
         <Text style={styles.greetingText} numberOfLines={1}>Xin chào, {name}</Text>
         <Text style={styles.rename} onPress={() => setRenaming(true)}>Đổi tên</Text>
@@ -235,15 +237,16 @@ function DurianApp() {
             onBack={() => navigate(resultOrigin)} onSpeak={() => speak(speechTextFor(diagnosis), settings)} onStop={stopSpeech}
             onAgent={openAgent} onRetry={() => { setImageUri(null); navigate("home"); }} />
         ) : null}
-        {screen === "diseases" ? <DiseasesScreen /> : null}
+        {screen === "diseases" ? <DiseasesScreen onBack={() => navigate("home")} /> : null}
         {screen === "history" ? (
-          <HistoryScreen items={history} onOpen={(item) => openHistory(item, "history")} onDelete={deleteHistory} onClear={clearHistory} />
+          <HistoryScreen items={history} onOpen={(item) => openHistory(item, "history")} onDelete={deleteHistory} onClear={clearHistory}
+            onBack={() => navigate("home")} />
         ) : null}
-        {screen === "knowledge" ? <KnowledgeScreen /> : null}
+        {screen === "knowledge" ? <KnowledgeScreen onBack={() => navigate("home")} /> : null}
         {screen === "settings" ? (
           <SettingsScreen settings={settings} voices={voices} speaking={speaking} userName={name} onChange={updateSettings}
             onTest={() => speak("Xin chào, Durian AI hỗ trợ bạn kiểm tra dấu hiệu bệnh trên lá sầu riêng.", settings)}
-            onStop={stopSpeech} onRename={() => setRenaming(true)} />
+            onStop={stopSpeech} onRename={() => setRenaming(true)} onBack={() => navigate(settingsOrigin)} />
         ) : null}
       </ScrollView>
       <BottomNav active={tab} onChange={navigate} />

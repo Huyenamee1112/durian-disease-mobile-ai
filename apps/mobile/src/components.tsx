@@ -70,9 +70,16 @@ export function BottomNav({ active, onChange }: { active: Screen; onChange: (scr
   );
 }
 
-export function PageHeading({ eyebrow, title, text }: { eyebrow: string; title: string; text: string }) {
+export function PageHeading({ eyebrow, title, text, onBack }: { eyebrow: string; title: string; text: string; onBack?: () => void }) {
   return (
     <View style={{ gap: 6, paddingTop: 6, paddingBottom: 8 }}>
+      {onBack ? (
+        <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Quay lại" hitSlop={10}
+          style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 4, paddingVertical: 4, marginBottom: 2 }}>
+          <Text style={{ fontSize: 30, lineHeight: 32, color: colors.green }}>‹</Text>
+          <Text style={{ fontSize: 15, fontWeight: "700", color: colors.green }}>Quay lại</Text>
+        </Pressable>
+      ) : null}
       <Text style={ui.eyebrow}>{eyebrow}</Text>
       <Text style={ui.h1}>{title}</Text>
       <Text style={ui.body}>{text}</Text>
