@@ -41,3 +41,4 @@ button,input,select,summary{font:inherit}button,summary{cursor:pointer}button:di
 .result-actions #speech-status { margin: 8px 2px; font-size: 12px; line-height: 1.5; }
 .result-actions #speech-status:empty { display: none; }
 @media (max-width: 350px) { .result-actions button { font-size: 12px; } .result-actions .button-with-icon img { width: 22px; height: 22px; } }
+.page-back{display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:var(--green);font-weight:750;font-size:15px;padding:4px 0;margin-bottom:6px}.report-answer{display:block;margin-top:10px;border:0;background:transparent;color:#9a3b22;font-size:12px;font-weight:700;padding:4px 0;cursor:pointer}

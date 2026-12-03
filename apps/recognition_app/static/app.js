@@ -27,7 +27,25 @@ function notify(message) {
   clearTimeout(notify.timer);
   notify.timer = setTimeout(() => toast.classList.add("hidden"), 4500);
 }
-function navigate(screen) {
+// Trang hiện tại nằm trong lịch sử trình duyệt: nút Back của Android/trình duyệt quay lại trang trước
+// trong app (và đóng Trợ lý AI nếu đang mở) thay vì rời khỏi web.
+let currentScreen = "home", historyDepth = 0, settingsOrigin = "home";
+history.replaceState({ screen: "home", depth: 0 }, "");
+function goBack(fallback = "home") {
+  if (historyDepth > 0) history.back();
+  else navigate(fallback, { push: false });
+}
+window.addEventListener("popstate", (event) => {
+  const entry = event.state || { screen: "home", depth: 0 };
+  historyDepth = entry.depth || 0;
+  if (entry.overlay !== "agent") hideAgent();
+  if (entry.screen !== currentScreen) navigate(entry.screen, { push: false });
+});
+function navigate(screen, { push = true } = {}) {
+  if (screen === "result" && !state.diagnosis) screen = "home";
+  if (screen === "settings" && currentScreen !== "settings") settingsOrigin = currentScreen;
+  if (push && screen !== currentScreen) history.pushState({ screen, depth: ++historyDepth }, "");
+  currentScreen = screen;
   stopSpeech();
   window.CaptureGuide?.close();
   document.querySelectorAll(".screen").forEach((node) => node.classList.toggle("active", node.id === `${screen}-screen`));
@@ -49,7 +67,8 @@ $("#camera-button").onclick = () => {
 };
 $("#gallery-button").onclick = () => { galleryInput.value = ""; galleryInput.click(); };
 $("#predict-button").onclick = predict;
-$("#back-button").onclick = () => navigate(state.resultOrigin);
+$("#back-button").onclick = () => goBack(state.resultOrigin);
+document.querySelectorAll("[data-back]").forEach((button) => button.onclick = () => goBack(button.dataset.back === "settings" ? settingsOrigin : "home"));
 function resetSelectedImage() {
   if (state.imageUrl && state.imageUrl !== state.resultImage) URL.revokeObjectURL(state.imageUrl);
   state.file = null; state.imageUrl = ""; state.imageReady = false; state.imageConfirmed = false;
@@ -176,14 +195,22 @@ function showSpeechStop(active) {
   $("#stop-speech").classList.toggle("hidden", !active);
   $("#result-speech-row").classList.toggle("is-speaking", active);
 }
+function vietnameseDeviceVoices() {
+  return "speechSynthesis" in window ? speechSynthesis.getVoices().filter((voice) => voice.lang.toLowerCase().startsWith("vi")) : [];
+}
 function speakDevice(text) {
   if (!("speechSynthesis" in window)) return notify("Trình duyệt này chưa hỗ trợ đọc văn bản.");
+  const viVoices = vietnameseDeviceVoices();
+  // Không có giọng Việt thì trình duyệt sẽ đọc tiếng Việt bằng giọng Anh: báo rõ thay vì đọc sai.
+  if (!viVoices.length) {
+    speechStatus("Thiết bị chưa có giọng tiếng Việt và chưa tạo được giọng Google. Hãy kết nối mạng rồi nhấn Nghe lại.");
+    return notify("Thiết bị chưa có giọng tiếng Việt. Hãy kết nối mạng để dùng giọng Google.");
+  }
   speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = "vi-VN";
   utterance.rate = Number(settings.rate);
-  utterance.voice = speechSynthesis.getVoices().find((voice) => voice.voiceURI === settings.voice)
-    || speechSynthesis.getVoices().find((voice) => voice.lang.toLowerCase().startsWith("vi")) || null;
+  utterance.voice = viVoices.find((voice) => voice.voiceURI === settings.voice) || viVoices[0];
   activeUtterance = utterance;
   utterance.onstart = () => { if (activeUtterance === utterance) showSpeechStop(true); };
   utterance.onend = () => { if (activeUtterance === utterance) { activeUtterance = null; showSpeechStop(false); } };
@@ -265,7 +292,11 @@ function playCloudAudio(url, controller) {
 }
 async function speak(text) {
   stopSpeech();
-  if (settings.ttsProvider === "device") return speakDevice(text);
+  const hasViVoice = vietnameseDeviceVoices().length > 0;
+  // Chọn giọng thiết bị nhưng máy không có giọng Việt: dùng giọng Google để không đọc bằng giọng Anh.
+  if (settings.ttsProvider === "device" && (hasViVoice || !navigator.onLine)) return speakDevice(text);
+  // Mất mạng: đọc ngay bằng giọng Việt của thiết bị (nếu có), không chờ máy chủ.
+  if (!navigator.onLine) return speakDevice(text);
   if (!window.DURIAN_CONFIG.tts?.available) {
     speechStatus("Máy chủ chưa cài gTTS; đang dùng giọng thiết bị.");
     notify("Máy chủ chưa cài gTTS. Đang dùng giọng thiết bị.");
@@ -368,12 +399,31 @@ let chatHistory = [];
 let chatController = null;
 let chatAnswer = "";
 let chatDiagnosis = {};
+function hideAgent() {
+  chatController?.abort?.();
+  stopSpeech();
+  $("#agent-panel").classList.add("hidden");
+}
 function openAgent() {
+  if ($("#agent-panel").classList.contains("hidden")) history.pushState({ screen: currentScreen, depth: ++historyDepth, overlay: "agent" }, "");
   $("#agent-panel").classList.remove("hidden");
   if (!chatHistory.length) chatDiagnosis = state.diagnosis || {};
   $("#agent-context").textContent = chatDiagnosis.disease_name ? `Đang trao đổi về kết quả: ${chatDiagnosis.disease_name}. Tạo cuộc trò chuyện mới để dùng kết quả mới nhất.` : "";
   $("#agent-context").classList.toggle("hidden", !chatDiagnosis.disease_name);
   $("#agent-question").focus();
+}
+// Google Play (nội dung do AI tạo): người dùng phải báo cáo được câu trả lời không phù hợp.
+const SUPPORT_EMAIL = "tranthihuyenaaaaa@gmail.com";
+function reportButton(question, answer) {
+  const button = document.createElement("button");
+  button.type = "button"; button.className = "report-answer"; button.textContent = "⚑ Báo cáo câu trả lời";
+  button.onclick = () => {
+    const subject = "Báo cáo câu trả lời Trợ lý AI - Durian AI";
+    const body = `Câu hỏi: ${question}\n\nCâu trả lời của trợ lý:\n${answer.slice(0, 1500)}\n\nLý do báo cáo: `;
+    window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    notify(`Nếu không mở được ứng dụng email, hãy gửi mô tả tới ${SUPPORT_EMAIL}.`);
+  };
+  return button;
 }
 function chatMessage(role, text) {
   const message = document.createElement("div");
@@ -391,7 +441,7 @@ $("#agent-reset").onclick = () => {
   $("#agent-status").textContent = ""; $("#agent-listen").disabled = true;
   $("#agent-send").disabled = false; openAgent();
 };
-$("#close-agent").onclick = () => { stopSpeech(); $("#agent-panel").classList.add("hidden"); };
+$("#close-agent").onclick = () => { if (history.state?.overlay === "agent") history.back(); else hideAgent(); };
 $("#agent-listen").onclick = () => { if (chatAnswer) speak(chatAnswer.slice(0, 2000)); };
 $("#agent-stop").onclick = stopSpeech;
 $("#agent-form").onsubmit = async (event) => {
@@ -411,6 +461,7 @@ $("#agent-form").onsubmit = async (event) => {
     if (payload.source !== "gemini") throw new Error(payload.answer || "Trợ lý chưa sẵn sàng.");
     chatAnswer = payload.answer;
     const message = chatMessage("assistant", chatAnswer);
+    message.append(reportButton(question, chatAnswer));
     for (const source of payload.sources || []) { const link = document.createElement("a"); if (!source.url?.startsWith("https://")) continue; link.href = source.url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = `[${source.id}] ${source.title}`; message.append(link); }
     chatHistory.push({role: "user", content: question}, {role: "assistant", content: chatAnswer});
     chatHistory = chatHistory.slice(-12);

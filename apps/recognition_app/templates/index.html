@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#08783f">
   <title>Durian AI – Nhận diện bệnh lá sầu riêng</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='23') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='24') }}">
 </head>
 <body>
   <main class="app-shell">
@@ -82,20 +82,20 @@
     </section>
 
     <section class="screen" id="diseases-screen">
-      <div class="page-heading"><p class="eyebrow">THƯ VIỆN BỆNH LÁ</p><h1>Hiểu dấu hiệu trên lá</h1><p>Nhận biết hình dạng vết bệnh, đối chiếu dấu hiệu và xem hướng xử lý có nguồn.</p></div>
+      <div class="page-heading"><button type="button" class="page-back" data-back="home" aria-label="Quay lại">‹ Quay lại</button><p class="eyebrow">THƯ VIỆN BỆNH LÁ</p><h1>Hiểu dấu hiệu trên lá</h1><p>Nhận biết hình dạng vết bệnh, đối chiếu dấu hiệu và xem hướng xử lý có nguồn.</p></div>
       <label class="search-label" for="disease-search">Tìm bệnh hoặc triệu chứng</label>
       <input id="disease-search" type="search" placeholder="Nhập tên bệnh, đốm, cháy…" autocomplete="off">
       <div id="disease-list" class="content-stack"></div>
       <p class="notice">Dấu hiệu có thể trùng nhau. Cần kiểm tra thực tế để xác định nguyên nhân trước khi xử lý.</p>
     </section>
     <section class="screen" id="history-screen">
-      <div class="page-heading"><p class="eyebrow">NHẬT KÝ CỦA BẠN</p><h1>Lịch sử nhận diện</h1><p>Ảnh và kết quả được lưu trên trình duyệt này.</p></div>
+      <div class="page-heading"><button type="button" class="page-back" data-back="home" aria-label="Quay lại">‹ Quay lại</button><p class="eyebrow">NHẬT KÝ CỦA BẠN</p><h1>Lịch sử nhận diện</h1><p>Ảnh và kết quả được lưu trên trình duyệt này.</p></div>
       <div class="section-title"><span id="history-count"></span><button id="clear-all-history">Xóa tất cả</button></div>
       <div id="full-history-list"></div>
       <p class="notice">Lưu tối đa 20 lần gần nhất. Xóa dữ liệu trình duyệt sẽ xóa nhật ký trên thiết bị này.</p>
     </section>
     <section class="screen" id="knowledge-screen">
-      <div class="page-heading"><p class="eyebrow">CẨM NANG THỰC HÀNH</p><h1>Chăm cây có cơ sở</h1><p>Bắt đầu từ ảnh rõ và quan sát đúng.</p></div>
+      <div class="page-heading"><button type="button" class="page-back" data-back="home" aria-label="Quay lại">‹ Quay lại</button><p class="eyebrow">CẨM NANG THỰC HÀNH</p><h1>Chăm cây có cơ sở</h1><p>Bắt đầu từ ảnh rõ và quan sát đúng.</p></div>
       <section class="reading-library" aria-labelledby="reading-title">
         <div class="section-title"><h2 id="reading-title">Bài đọc chọn lọc</h2><span>6 tài liệu</span></div>
         <p class="library-intro">Tóm tắt để chọn bài phù hợp, đọc đầy đủ tại nguồn gốc.</p>
@@ -116,7 +116,7 @@
       </div>
     </section>
     <section class="screen" id="settings-screen">
-      <div class="page-heading"><p class="eyebrow">TÙY CHỈNH TRẢI NGHIỆM</p><h1>Cài đặt</h1><p>Các lựa chọn được lưu trên thiết bị này.</p></div>
+      <div class="page-heading"><button type="button" class="page-back" data-back="settings" aria-label="Quay lại">‹ Quay lại</button><p class="eyebrow">TÙY CHỈNH TRẢI NGHIỆM</p><h1>Cài đặt</h1><p>Các lựa chọn được lưu trên thiết bị này.</p></div>
       <div class="info-card settings-form">
         <h2>Giọng đọc tiếng Việt</h2>
         <label class="setting-row" for="auto-speak"><span>Tự đọc sau khi nhận diện</span><input id="auto-speak" type="checkbox" role="switch"></label>
@@ -152,6 +152,6 @@
   <script>window.DURIAN_CONFIG = {{ {"defaultBackend": default_backend, "availableBackends": available_backends, "tts": tts_config}|tojson }};</script>
   <script src="{{ url_for('static', filename='articles.js', v='1') }}" defer></script>
   <script src="{{ url_for('static', filename='capture.js', v='1') }}" defer></script>
-  <script src="{{ url_for('static', filename='app.js', v='23') }}" defer></script>
+  <script src="{{ url_for('static', filename='app.js', v='24') }}" defer></script>
 </body>
 </html>
