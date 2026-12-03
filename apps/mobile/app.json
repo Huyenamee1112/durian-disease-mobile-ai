@@ -59,7 +59,8 @@
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": false
         }
-      ]
+      ],
+      "expo-asset"
     ],
     "extra": {
       "eas": {
