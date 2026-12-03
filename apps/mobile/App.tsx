@@ -55,6 +55,14 @@ function DurianApp() {
       setName(savedName); setSettings(savedSettings); setHistory(savedHistory); setReady(true);
     });
     vietnameseVoices().then((list) => setVoices(list.map((v) => ({ identifier: v.identifier, name: v.name }))));
+    // Android có thể đóng app khi mở camera (máy ít RAM). Khi app mở lại, lấy lại ảnh vừa chụp
+    // thay vì bắt người dùng chụp lại từ đầu.
+    ImagePicker.getPendingResultAsync().then((pending) => {
+      if (pending && "assets" in pending && !pending.canceled && pending.assets?.[0]) {
+        setScreen("home");
+        prepareImage(pending.assets[0]);
+      }
+    }).catch(() => undefined);
     return onSpeakingChange(setSpeaking);
   }, []);
 
@@ -102,7 +110,10 @@ function DurianApp() {
       ? await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.9, allowsEditing: true })
       : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.9, allowsEditing: true });
     if (result.canceled) return;
-    const asset = result.assets[0];
+    await prepareImage(result.assets[0]);
+  }
+
+  async function prepareImage(asset: ImagePicker.ImagePickerAsset) {
     try {
       const context = ImageManipulator.manipulate(asset.uri);
       if (Math.max(asset.width || 0, asset.height || 0) > MAX_UPLOAD_EDGE) {
