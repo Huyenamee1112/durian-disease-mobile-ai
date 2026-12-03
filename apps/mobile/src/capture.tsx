@@ -2,10 +2,14 @@
 // The frame is drawn over the preview only; it is not part of the saved photo.
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useRef, useState } from "react";
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Modal, PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors } from "./theme";
+
+// Lá ở gần: zoom quá sâu làm ảnh nhiễu/mờ, nên giới hạn ở 50% zoom tối đa của máy.
+const MAX_ZOOM = 0.5;
+const ZOOM_STEP = 0.05;
 
 export type CapturedPhoto = { uri: string; width: number; height: number };
 
@@ -18,6 +22,30 @@ export function CaptureModal({ visible, onClose, onCaptured }: {
   const [taking, setTaking] = useState(false);
   const [landscape, setLandscape] = useState(false);
   const [error, setError] = useState("");
+  const [torch, setTorch] = useState(false);
+  const [zoom, setZoom] = useState(0); // 0..MAX_ZOOM, fraction of the device's max zoom (CameraX)
+  const zoomRef = useRef(0);
+  const pinch = useRef<{ distance: number; zoom: number } | null>(null);
+
+  function applyZoom(value: number) {
+    const next = Math.round(Math.min(MAX_ZOOM, Math.max(0, value)) * 100) / 100;
+    zoomRef.current = next; setZoom(next);
+  }
+
+  // Two-finger pinch on the preview changes zoom (the +/− buttons do the same).
+  const pinchResponder = useRef(PanResponder.create({
+    onStartShouldSetPanResponder: (e) => e.nativeEvent.touches.length === 2,
+    onMoveShouldSetPanResponder: (e) => e.nativeEvent.touches.length === 2,
+    onPanResponderMove: (e) => {
+      const t = e.nativeEvent.touches;
+      if (t.length !== 2) { pinch.current = null; return; }
+      const distance = Math.hypot(t[0].pageX - t[1].pageX, t[0].pageY - t[1].pageY);
+      if (!pinch.current) { pinch.current = { distance, zoom: zoomRef.current }; return; }
+      applyZoom(pinch.current.zoom + (distance - pinch.current.distance) / 600);
+    },
+    onPanResponderRelease: () => { pinch.current = null; },
+    onPanResponderTerminate: () => { pinch.current = null; },
+  })).current;
 
   async function shoot() {
     if (!camera.current || taking) return;
@@ -34,7 +62,7 @@ export function CaptureModal({ visible, onClose, onCaptured }: {
   }
 
   function close() {
-    setReady(false); setError("");
+    setReady(false); setError(""); setTorch(false); applyZoom(0);
     onClose();
   }
 
@@ -54,6 +82,7 @@ export function CaptureModal({ visible, onClose, onCaptured }: {
         ) : (
           <View style={st.stage}>
             <CameraView ref={camera} style={StyleSheet.absoluteFill} facing="back" onCameraReady={() => setReady(true)}
+              enableTorch={torch} zoom={zoom} autofocus="on"
               onMountError={() => setError("Không mở được camera. Hãy đóng và dùng Chọn ảnh từ thư viện.")} />
             <View pointerEvents="none" style={st.overlay}>
               <View style={[st.frame, landscape ? st.frameLandscape : st.framePortrait]}>
@@ -61,12 +90,20 @@ export function CaptureModal({ visible, onClose, onCaptured }: {
                 <View style={[st.midrib, landscape ? st.midribLandscape : st.midribPortrait]} />
               </View>
             </View>
+            <View style={StyleSheet.absoluteFill} {...pinchResponder.panHandlers} />
+            <View style={st.zoomBar}>
+              <Pressable style={st.zoomBtn} onPress={() => applyZoom(zoom - ZOOM_STEP)} disabled={zoom <= 0}
+                accessibilityRole="button" accessibilityLabel="Thu nhỏ"><Text style={st.zoomText}>−</Text></Pressable>
+              <Text style={st.zoomValue}>{zoom > 0 ? `Zoom ${Math.round((zoom / MAX_ZOOM) * 100)}%` : "Zoom"}</Text>
+              <Pressable style={st.zoomBtn} onPress={() => applyZoom(zoom + ZOOM_STEP)} disabled={zoom >= MAX_ZOOM}
+                accessibilityRole="button" accessibilityLabel="Phóng to"><Text style={st.zoomText}>+</Text></Pressable>
+            </View>
           </View>
         )}
 
         <View style={st.footer}>
           <Text style={st.text}>{error || (ready
-            ? "Đặt trọn một lá trong khung, chụp thẳng mặt lá và giữ máy ổn định."
+            ? "Đặt trọn một lá trong khung, chụp thẳng mặt lá và giữ máy ổn định. Chỗ tối thì bật đèn; lá xa thì zoom hoặc chụm hai ngón."
             : "Đang mở camera…")}</Text>
           <View style={st.row}>
             <Pressable style={st.ghost} onPress={() => setLandscape((v) => !v)} accessibilityRole="button">
@@ -76,7 +113,10 @@ export function CaptureModal({ visible, onClose, onCaptured }: {
               accessibilityRole="button" accessibilityLabel="Chụp ảnh">
               {taking ? <ActivityIndicator color={colors.green} /> : <View style={st.shutterInner} />}
             </Pressable>
-            <View style={{ width: 110 }} />
+            <Pressable style={[st.ghost, torch && st.ghostOn]} onPress={() => setTorch((v) => !v)} accessibilityRole="switch"
+              accessibilityState={{ checked: torch }} accessibilityLabel="Đèn">
+              <Text style={[st.ghostText, torch && { color: "#1b1300" }]}>{torch ? "Đèn: Bật" : "Đèn: Tắt"}</Text>
+            </Pressable>
           </View>
           <Text style={st.note}>Khung chỉ để căn ảnh, không xuất hiện trong ảnh gửi nhận diện.</Text>
         </View>
@@ -107,6 +147,12 @@ const st = StyleSheet.create({
   note: { color: "#9fbfab", fontSize: 12, textAlign: "center" },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   ghost: { width: 110, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: "#4d7a5f", alignItems: "center" },
+  ghostOn: { backgroundColor: "#FFD54A", borderColor: "#FFD54A" },
+  zoomBar: { position: "absolute", bottom: 14, alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 10,
+    backgroundColor: "rgba(0,0,0,0.55)", borderRadius: 999, paddingHorizontal: 8, paddingVertical: 6 },
+  zoomBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.15)", alignItems: "center", justifyContent: "center" },
+  zoomText: { color: "#fff", fontSize: 24, fontWeight: "700", lineHeight: 28 },
+  zoomValue: { color: "#fff", fontWeight: "700", minWidth: 82, textAlign: "center" },
   ghostText: { color: "#d6f0df", fontWeight: "700", fontSize: 13 },
   shutter: { width: 76, height: 76, borderRadius: 38, borderWidth: 5, borderColor: "#fff", alignItems: "center", justifyContent: "center" },
   shutterInner: { width: 56, height: 56, borderRadius: 28, backgroundColor: "#fff" },
