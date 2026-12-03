@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView,
+  ActivityIndicator, Image, Keyboard, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView,
   StyleSheet, Switch, Text, TextInput, View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -300,6 +300,15 @@ export function AgentSheet({ visible, diagnosis, messages, asking, status, speak
 }) {
   const [question, setQuestion] = useState("");
   useEffect(() => { if (!visible) setQuestion(""); }, [visible]);
+  // Android (edge-to-edge): KeyboardAvoidingView không đẩy sheet trong Modal lên, nên tự nâng sheet
+  // đúng bằng chiều cao bàn phím để ô nhập luôn nằm trên bàn phím.
+  const [keyboard, setKeyboard] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    const show = Keyboard.addListener("keyboardDidShow", (e) => setKeyboard(e.endCoordinates.height));
+    const hide = Keyboard.addListener("keyboardDidHide", () => setKeyboard(0));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
   const lastAnswer = [...messages].reverse().find((m) => m.role === "assistant");
   async function send() {
     const text = question.trim();
@@ -308,15 +317,15 @@ export function AgentSheet({ visible, diagnosis, messages, asking, status, speak
   }
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <View style={st.backdrop}>
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ width: "100%", maxHeight: "92%" }}>
-          <SafeAreaView edges={["bottom"]} style={st.sheet}>
+      <View style={[st.backdrop, { paddingBottom: keyboard }]}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ width: "100%", maxHeight: "92%", flexShrink: 1 }}>
+          <SafeAreaView edges={keyboard ? [] : ["bottom"]} style={[st.sheet, { flexShrink: 1 }]}>
             <View style={ui.sectionTitle}>
               <Text style={ui.h2}>Trợ lý AI</Text>
               <Pressable onPress={onClose} accessibilityRole="button"><Text style={ui.textButton}>Đóng</Text></Pressable>
             </View>
             {diagnosis?.disease_name ? <Text style={ui.notice}>Đang trao đổi về kết quả: {diagnosis.disease_name}. Tạo cuộc trò chuyện mới để dùng kết quả mới nhất.</Text> : null}
-            <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 10, paddingBottom: 6 }} keyboardShouldPersistTaps="handled">
+            <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: 10, paddingBottom: 6 }} keyboardShouldPersistTaps="handled">
               <View style={st.chatBox}>
                 {!messages.length ? <Text style={ui.body}>Bạn muốn hỏi gì về sầu riêng? Hãy mô tả tình trạng cây để mình cùng kiểm tra.</Text> : null}
                 {messages.map((message, index) => (
