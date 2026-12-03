@@ -265,10 +265,10 @@ export function SettingsScreen({ settings, voices, speaking, userName, onChange,
         {voices.length ? <Chips options={["Tất cả", ...voices.map((v) => v.name)]}
           value={voices.find((v) => v.identifier === settings.voice)?.name || ""}
           onChange={(name) => onChange({ ...settings, voice: voices.find((v) => v.name === name)?.identifier || "" })} />
-          : <Text style={ui.notice}>Thiết bị chưa cung cấp giọng tiếng Việt riêng; app dùng giọng mặc định. Có thể cài thêm giọng trong Cài đặt Android → Chuyển văn bản thành giọng nói.</Text>}
+          : <Text style={ui.notice}>Điện thoại chưa có giọng tiếng Việt, nên app dùng giọng tiếng Việt của máy chủ (cần Internet). Muốn đọc không cần mạng, cài giọng tiếng Việt trong Cài đặt Android → Chuyển văn bản thành giọng nói.</Text>}
         <Button label="Nghe thử giọng đọc" kind="secondary" icon={icons.speak} onPress={onTest} />
         {speaking ? <Button label="Dừng nghe thử" kind="ghost" onPress={onStop} /> : null}
-        <Text style={ui.notice}>Giọng đọc do điện thoại tạo, không gửi nội dung lên máy chủ và dùng được khi không có mạng.</Text>
+        <Text style={ui.notice}>Nếu điện thoại có giọng tiếng Việt, app đọc ngay trên máy, không cần mạng. Nếu không, đoạn văn cần đọc (không gồm ảnh) được gửi lên máy chủ để tạo giọng đọc tiếng Việt.</Text>
       </View>
       <View style={ui.infoCard}>
         <Text style={ui.h2}>Tài khoản</Text>
