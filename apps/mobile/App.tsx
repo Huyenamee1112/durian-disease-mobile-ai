@@ -99,8 +99,8 @@ function DurianApp() {
       }
     }
     const result = useCamera
-      ? await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.9, allowsEditing: false })
-      : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.9, allowsEditing: false });
+      ? await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.9, allowsEditing: true })
+      : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.9, allowsEditing: true });
     if (result.canceled) return;
     const asset = result.assets[0];
     try {

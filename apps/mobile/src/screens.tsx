@@ -52,7 +52,7 @@ export function HomeScreen(props: {
       <View style={[ui.card, st.hero]}>
         <Text style={[ui.eyebrow, { textAlign: "center" }]}>CHẨN ĐOÁN BẰNG HÌNH ẢNH</Text>
         <Text style={[st.heroTitle]}>Kiểm tra lá sầu riêng</Text>
-        <Text style={[ui.body, { textAlign: "center" }]}>Chụp rõ một lá, đủ sáng và giữ lá ở giữa khung hình.</Text>
+        <Text style={[ui.body, { textAlign: "center" }]}>Chụp rõ một lá, đặt lá dọc và đủ sáng. Sau khi chụp, kéo khung cắt sát chiếc lá rồi bấm ✓.</Text>
         <View style={st.stage}>
           {imageUri ? <Image source={{ uri: imageUri }} style={StyleSheet.absoluteFill} resizeMode="contain" />
             : <Image source={icons.diagnose} style={st.placeholder} />}
