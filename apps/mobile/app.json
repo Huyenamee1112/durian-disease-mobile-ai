@@ -48,7 +48,16 @@
         {
           "microphonePermission": false,
           "recordAudioAndroid": false,
-        "enableBackgroundPlayback": false
+          "enableBackgroundPlayback": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Cho phép Durian AI chụp ảnh lá để nhận diện.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
         }
       ]
     ],

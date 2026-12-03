@@ -7,6 +7,7 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import { ApiError, SUPPORT_EMAIL, askAgent, predict, type ChatTurn } from "./src/api";
 import { BottomNav, TopBar, type Screen } from "./src/components";
+import { CaptureModal } from "./src/capture";
 import { speechTextFor, type Diagnosis } from "./src/content";
 import {
   AgentSheet, DiseasesScreen, HistoryScreen, HomeScreen, KnowledgeScreen, ResultScreen, SettingsScreen, WelcomeScreen,
@@ -44,6 +45,7 @@ function DurianApp() {
   const [resultImage, setResultImage] = useState("");
   const [speaking, setSpeaking] = useState(false);
   const [agentOpen, setAgentOpen] = useState(false);
+  const [captureOpen, setCaptureOpen] = useState(false);
   const [chatDiagnosis, setChatDiagnosis] = useState<Diagnosis | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [asking, setAsking] = useState(false);
@@ -74,6 +76,7 @@ function DurianApp() {
   // Android back button: close sheet → leave result → go to home → exit.
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (captureOpen) { setCaptureOpen(false); return true; }
       if (agentOpen) { setAgentOpen(false); stopSpeech(); return true; }
       if (renaming && name) { setRenaming(false); return true; }
       if (screen === "result") { navigate(resultOrigin); return true; }
@@ -82,7 +85,7 @@ function DurianApp() {
       return false;
     });
     return () => sub.remove();
-  }, [agentOpen, renaming, name, screen, resultOrigin, settingsOrigin, navigate]);
+  }, [captureOpen, agentOpen, renaming, name, screen, resultOrigin, settingsOrigin, navigate]);
 
   function updateSettings(next: Settings) {
     setSettings(next); saveSettings(next);
@@ -98,22 +101,15 @@ function DurianApp() {
 
   async function pickImage(useCamera: boolean) {
     if (busy) return;
+    // Chụp: camera trong app có khung căn lá (giống bản web), app không bị Android đóng khi mở camera.
+    if (useCamera) { stopSpeech(); setCaptureOpen(true); return; }
     // Thư viện ảnh dùng Android Photo Picker: không cần (và không xin) quyền đọc ảnh.
-    if (useCamera) {
-      const permission = await ImagePicker.requestCameraPermissionsAsync();
-      if (!permission.granted) {
-        Alert.alert("Cần quyền truy cập", "Hãy cho phép dùng camera để chụp lá.");
-        return;
-      }
-    }
-    const result = useCamera
-      ? await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.9, allowsEditing: true })
-      : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.9, allowsEditing: true });
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.9, allowsEditing: true });
     if (result.canceled) return;
     await prepareImage(result.assets[0]);
   }
 
-  async function prepareImage(asset: ImagePicker.ImagePickerAsset) {
+  async function prepareImage(asset: { uri: string; width: number; height: number }) {
     try {
       const context = ImageManipulator.manipulate(asset.uri);
       if (Math.max(asset.width || 0, asset.height || 0) > MAX_UPLOAD_EDGE) {
@@ -261,6 +257,8 @@ function DurianApp() {
         ) : null}
       </ScrollView>
       <BottomNav active={tab} onChange={navigate} />
+      <CaptureModal visible={captureOpen} onClose={() => setCaptureOpen(false)}
+        onCaptured={(photo) => { setCaptureOpen(false); navigate("home"); prepareImage(photo); }} />
       <AgentSheet visible={agentOpen} diagnosis={chatDiagnosis} messages={messages} asking={asking} status={agentStatus}
         speaking={speaking} onClose={() => { stopSpeech(); setAgentOpen(false); }} onSend={sendQuestion} onReset={resetChat}
         onListen={(text) => speak(text, settings)} onStop={stopSpeech} onReport={reportAnswer} />
