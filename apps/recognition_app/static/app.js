@@ -136,7 +136,7 @@ async function predict() {
   const submittedImage = state.imageUrl;
   const body = new FormData();
   body.append("image", await shrinkForUpload(submittedFile));
-  body.append("model", window.DURIAN_CONFIG.defaultBackend);
+  body.append("model", selectedModel());
   try {
     const response = await fetch("/api/predict", { method: "POST", body });
     const payload = await response.json().catch(() => ({
@@ -376,7 +376,22 @@ $("#speech-rate").oninput = (event) => {
 };
 $("#voice-select").onchange = (event) => { settings.voice = event.target.value; persist("durianSettings", settings); };
 $("#test-voice").onclick = () => speak("Xin chào, Durian AI hỗ trợ bạn kiểm tra dấu hiệu bệnh trên lá sầu riêng.");
-$("#settings-model").textContent = `Mô hình mặc định: ${window.DURIAN_CONFIG.defaultBackend}`;
+// Chọn mô hình nhận diện (MobileNetV2 mặc định; DINOv2 nếu máy chủ có cài).
+const MODEL_NAMES = { mobilenetv2: "MobileNetV2 (mặc định, nhanh)", dinov2: "DINOv2 ViT-S/14 (đối chứng)" };
+function selectedModel() {
+  const available = window.DURIAN_CONFIG.availableBackends || [];
+  return available.includes(settings.model) ? settings.model : window.DURIAN_CONFIG.defaultBackend;
+}
+(() => {
+  const select = $("#model-select");
+  const available = window.DURIAN_CONFIG.availableBackends || [];
+  select.replaceChildren(...available.map((name) => new Option(MODEL_NAMES[name] || name, name)));
+  select.value = selectedModel();
+  select.disabled = available.length < 2;
+  const describe = () => { $("#settings-model").textContent = `Mô hình đang dùng: ${MODEL_NAMES[selectedModel()] || selectedModel()}`; };
+  select.onchange = (event) => { settings.model = event.target.value; persist("durianSettings", settings); describe(); };
+  describe();
+})();
 function loadVoices() {
   const supported = "speechSynthesis" in window;
   const voices = supported ? speechSynthesis.getVoices().filter((voice) => voice.lang.toLowerCase().startsWith("vi")) : [];

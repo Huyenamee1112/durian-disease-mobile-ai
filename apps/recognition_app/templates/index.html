@@ -130,6 +130,7 @@
         <p id="voice-preview-status" class="notice" role="status"></p>
         <p id="voice-status" class="notice"></p>
       </div>
+      <div class="info-card settings-form"><h2>Mô hình nhận diện</h2><label for="model-select">Chọn mô hình</label><select id="model-select"></select><p class="notice">MobileNetV2 là mô hình chính của hệ thống. DINOv2 là mô hình đối chứng trong thực nghiệm, nặng hơn nên lần nhận diện đầu tiên có thể chậm hơn vài giây.</p></div>
       <div class="info-card"><h2>Thông tin ứng dụng</h2><p>Durian AI · Nhận diện bệnh lá sầu riêng</p><p id="settings-model"></p><p>Kết quả hỗ trợ tham khảo, cần kết hợp quan sát thực tế và ý kiến chuyên môn.</p></div>
     </section>
     <div class="cloud-player"><audio id="cloud-audio" class="hidden" controls preload="auto" style="width:100%" aria-label="Âm thanh kết quả nhận diện"></audio></div>
@@ -152,6 +153,6 @@
   <script>window.DURIAN_CONFIG = {{ {"defaultBackend": default_backend, "availableBackends": available_backends, "tts": tts_config}|tojson }};</script>
   <script src="{{ url_for('static', filename='articles.js', v='1') }}" defer></script>
   <script src="{{ url_for('static', filename='capture.js', v='1') }}" defer></script>
-  <script src="{{ url_for('static', filename='app.js', v='24') }}" defer></script>
+  <script src="{{ url_for('static', filename='app.js', v='25') }}" defer></script>
 </body>
 </html>

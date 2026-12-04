@@ -1,7 +1,7 @@
-"""Torch-free MobileNetV2 inference for serverless hosts such as Vercel.
+"""Torch-free MobileNetV2 / DINOv2 inference for serverless hosts such as Vercel.
 
-The ONNX file is exported from the same MobileNetV2 checkpoint used by
-model_service.py (see ai/scripts/export_mobilenet_onnx.py) and the
+The ONNX files are exported from the same checkpoints used by model_service.py
+(see ai/scripts/export_*_onnx.py) and the
 preprocessing below reproduces model_service.prepare_image exactly:
 EXIF transpose -> pad to square -> LANCZOS 512 -> bilinear resize -> ImageNet normalise.
 """
@@ -18,8 +18,12 @@ from PIL import Image, ImageOps
 from labels import LABELS
 
 MODEL_DIR = Path(__file__).resolve().parent / "models"
-ONNX_MODEL = MODEL_DIR / "mobilenetv2_4class.onnx"
-ONNX_META = MODEL_DIR / "mobilenetv2_4class.json"
+# backend -> (onnx file, metadata json, display name). Files are exported by
+# ai/scripts/export_mobilenet_onnx.py and ai/scripts/export_dinov2_onnx.py.
+MODELS = {
+    "mobilenetv2": ("mobilenetv2_4class.onnx", "mobilenetv2_4class.json", "MobileNetV2"),
+    "dinov2": ("dinov2_vits14_4class.onnx", "dinov2_vits14_4class.json", "DINOv2 ViT-S/14"),
+}
 PAD_COLOR = (188, 205, 184)
 MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32).reshape(3, 1, 1)
 STD = np.array([0.229, 0.224, 0.225], dtype=np.float32).reshape(3, 1, 1)
@@ -39,37 +43,38 @@ def prepare_array(image: Image.Image, image_size: int) -> np.ndarray:
 
 
 class OnnxModelRegistry:
-    """Drop-in replacement for model_service.ModelRegistry (MobileNetV2 only)."""
+    """Drop-in replacement for model_service.ModelRegistry (MobileNetV2 and DINOv2)."""
 
     device = "cpu"
 
     def __init__(self) -> None:
-        self._session = None
-        self._meta: dict | None = None
+        self._sessions: dict[str, tuple[object, dict]] = {}
         self._lock = threading.Lock()
 
     def available_backends(self) -> list[str]:
-        return ["mobilenetv2"] if ONNX_MODEL.exists() and ONNX_META.exists() else []
+        return [name for name, (model, meta, _) in MODELS.items()
+                if (MODEL_DIR / model).exists() and (MODEL_DIR / meta).exists()]
 
-    def _load(self):
-        if self._session is None:
+    def _load(self, backend: str):
+        if backend not in self._sessions:
             with self._lock:
-                if self._session is None:
+                if backend not in self._sessions:
                     import onnxruntime as ort
 
+                    model_file, meta_file, _ = MODELS[backend]
                     options = ort.SessionOptions()
                     options.intra_op_num_threads = int(os.environ.get("ONNX_NUM_THREADS", "2"))
-                    self._meta = json.loads(ONNX_META.read_text(encoding="utf-8"))
-                    self._session = ort.InferenceSession(
-                        str(ONNX_MODEL), options, providers=["CPUExecutionProvider"]
-                    )
-        return self._session, self._meta
+                    meta = json.loads((MODEL_DIR / meta_file).read_text(encoding="utf-8"))
+                    session = ort.InferenceSession(str(MODEL_DIR / model_file), options, providers=["CPUExecutionProvider"])
+                    self._sessions[backend] = (session, meta)
+        return self._sessions[backend]
 
     def predict(self, image: Image.Image, backend: str = "mobilenetv2") -> dict[str, object]:
-        if backend not in {"mobilenetv2", "dinov2"}:
+        if backend not in MODELS:
             raise ValueError("Mô hình không được hỗ trợ")
-        # DINOv2 cần PyTorch nên không chạy trên Vercel; luôn dùng MobileNetV2.
-        session, meta = self._load()
+        if backend not in self.available_backends():
+            raise ValueError("Mô hình này chưa được cài trên máy chủ.")
+        session, meta = self._load(backend)
         logits = session.run(None, {"input": prepare_array(image, int(meta["image_size"]))})[0][0]
         exp = np.exp(logits - logits.max())
         probabilities = exp / exp.sum()
@@ -89,8 +94,8 @@ class OnnxModelRegistry:
             "summary": details["summary"],
             "guidance": details["guidance"],
             "probabilities": scores,
-            "model": "MobileNetV2",
-            "backend": "mobilenetv2",
+            "model": MODELS[backend][2],
+            "backend": backend,
             "device": "cpu (onnxruntime)",
         }
 

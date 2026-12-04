@@ -1,0 +1,11 @@
+{
+  "class_names": [
+    "Leaf_Algal",
+    "Leaf_Blight",
+    "Leaf_Colletotrichum",
+    "Leaf_Healthy"
+  ],
+  "image_size": 224,
+  "display_name": "DINOv2 ViT-S/14",
+  "source_checkpoint": "dinov2_vits14_field_4class_best.pth"
+}
