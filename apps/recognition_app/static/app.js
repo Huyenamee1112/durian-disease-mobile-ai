@@ -440,11 +440,15 @@ function reportButton(question, answer) {
   };
   return button;
 }
+// Gemini trả về Markdown; hiển thị dạng chữ thường (bỏ **, ###, gạch đầu dòng "*").
+function plainAnswer(text) {
+  return text.replace(/^#{1,6}\s*/gm, "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/^\s*[*-]\s+/gm, "• ").replace(/`([^`]+)`/g, "$1");
+}
 function chatMessage(role, text) {
   const message = document.createElement("div");
   message.className = `chat-message chat-${role}`;
   const name = document.createElement("b"); name.textContent = role === "user" ? "Bạn" : "Trợ lý";
-  const body = document.createElement("p"); body.textContent = text;
+  const body = document.createElement("p"); body.textContent = role === "assistant" ? plainAnswer(text) : text;
   message.append(name, body); $("#agent-answer").append(message);
   message.scrollIntoView?.({ block: "nearest" });
   return message;
@@ -457,7 +461,7 @@ $("#agent-reset").onclick = () => {
   $("#agent-send").disabled = false; openAgent();
 };
 $("#close-agent").onclick = () => { if (history.state?.overlay === "agent") history.back(); else hideAgent(); };
-$("#agent-listen").onclick = () => { if (chatAnswer) speak(chatAnswer.slice(0, 2000)); };
+$("#agent-listen").onclick = () => { if (chatAnswer) speak(plainAnswer(chatAnswer).slice(0, 2000)); };
 $("#agent-stop").onclick = stopSpeech;
 $("#agent-form").onsubmit = async (event) => {
   event.preventDefault();

@@ -10,7 +10,7 @@ import {
   ArticleCard, Button, CareGuideView, Chips, Collapsible, HistoryRow, PageHeading, openUrl,
 } from "./components";
 import {
-  articles, careGuideFor, diagnosisTitle, diseaseGuides, isHealthy, normalize, type Diagnosis,
+  articles, careGuideFor, diagnosisTitle, diseaseGuides, isHealthy, normalize, plainAnswer, type Diagnosis,
 } from "./content";
 import type { HistoryItem, Settings } from "./storage";
 import { colors, icons, ui } from "./theme";
@@ -331,7 +331,7 @@ export function AgentSheet({ visible, diagnosis, messages, asking, status, speak
                 {messages.map((message, index) => (
                   <View key={index} style={[st.bubble, message.role === "user" ? st.userBubble : st.botBubble]}>
                     <Text style={{ fontWeight: "800", color: colors.ink }}>{message.role === "user" ? "Bạn" : "Trợ lý"}</Text>
-                    <Text style={{ color: "#243c2e", fontSize: 15, lineHeight: 22 }}>{message.text}</Text>
+                    <Text style={{ color: "#243c2e", fontSize: 15, lineHeight: 22 }}>{message.role === "assistant" ? plainAnswer(message.text) : message.text}</Text>
                     {(message.sources || []).filter((src) => src.url?.startsWith("https://")).map((src) => (
                       <Text key={src.id} style={ui.link} onPress={() => openUrl(src.url)}>[{src.id}] {src.title}</Text>
                     ))}
@@ -345,7 +345,7 @@ export function AgentSheet({ visible, diagnosis, messages, asking, status, speak
               {status ? <Text style={ui.notice}>{status}</Text> : null}
             </ScrollView>
             <View style={{ flexDirection: "row", gap: 10 }}>
-              <View style={{ flex: 1 }}><Button label="Nghe trả lời" kind="ghost" disabled={!lastAnswer} onPress={() => lastAnswer && onListen(lastAnswer.text)} /></View>
+              <View style={{ flex: 1 }}><Button label="Nghe trả lời" kind="ghost" disabled={!lastAnswer} onPress={() => lastAnswer && onListen(plainAnswer(lastAnswer.text))} /></View>
               <View style={{ flex: 1 }}>{speaking ? <Button label="Dừng đọc" kind="ghost" onPress={onStop} />
                 : <Button label="Trò chuyện mới" kind="ghost" onPress={onReset} disabled={asking} />}</View>
             </View>

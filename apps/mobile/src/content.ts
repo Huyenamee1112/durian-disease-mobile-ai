@@ -72,3 +72,8 @@ export function speechTextFor(result: Diagnosis) {
 export function normalize(text: string) {
   return text.toLocaleLowerCase("vi");
 }
+
+/** Gemini answers are Markdown; show and read them as plain text. */
+export function plainAnswer(text: string) {
+  return text.replace(/^#{1,6}\s*/gm, "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/^\s*[*-]\s+/gm, "• ").replace(/`([^`]+)`/g, "$1");
+}
